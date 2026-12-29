@@ -102,6 +102,8 @@ KnowledgeFlow/
 ├── ai-service/                # Microservicio de IA en Python FastAPI
 │   ├── app/
 │   │   ├── api/               # Endpoints (/health, /documents/process, /embeddings, /chat)
+│   │   ├── core/              # Configuración, seguridad interna, errores y logs
+│   │   ├── document_processing/ # Extracción, limpieza y chunking
 │   │   ├── rag/               # Pipeline RAG y construcción de contexto defensivo
 │   │   ├── agents/            # Herramientas (tools) y bucle de decisión del agente
 │   │   └── embeddings/        # Generación de vectores con Google Gemini
@@ -175,8 +177,8 @@ docker compose up --build
 - [x] **FASE 2:** Identity & Authentication (Keycloak OIDC, PKCE, JWKS, RBAC).
 - [x] **FASE 3:** Documents Module (CRUD, Uploads, estados).
 - [x] **FASE 4:** Redis + BullMQ (Colas de procesamiento e idempotencia).
-- [ ] **FASE 5:** Python AI Microservice (FastAPI foundation, health y seguridad interna).
-- [ ] **FASE 6:** Document Processing (Extracción y chunking de PDF, DOCX, TXT).
+- [x] **FASE 5:** Python AI Microservice (FastAPI foundation, health y seguridad interna).
+- [x] **FASE 6:** Document Processing (Extracción y chunking de PDF, DOCX, TXT).
 - [ ] **FASE 7:** Embeddings & Vector Storage.
 - [ ] **FASE 8:** Pipeline RAG con citación de fuentes.
 - [ ] **FASE 9:** Chat & Conversaciones contextuales.
