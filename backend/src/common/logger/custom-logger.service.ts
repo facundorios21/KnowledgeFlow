@@ -1,4 +1,4 @@
-import { Injectable, LoggerService, LogLevel } from '@nestjs/common';
+import { Injectable, LoggerService } from '@nestjs/common';
 
 @Injectable()
 export class CustomLoggerService implements LoggerService {
@@ -42,6 +42,7 @@ export class CustomLoggerService implements LoggerService {
         timestamp,
         level,
         context: sanitizedContext,
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string -- los objetos ya se descartaron con typeof
         message: typeof message === 'object' ? message : String(message),
         ...(trace ? { trace } : {}),
       };
@@ -50,6 +51,7 @@ export class CustomLoggerService implements LoggerService {
       const color = this.getColor(level);
       const reset = '\x1b[0m';
       const formattedMessage =
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string -- los objetos ya se descartaron con typeof
         typeof message === 'object' ? JSON.stringify(message, null, 2) : String(message);
       
       process.stdout.write(

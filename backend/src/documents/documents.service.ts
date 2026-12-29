@@ -75,7 +75,7 @@ export class DocumentsService {
     });
 
     this.logger.log(
-      `Document created with ID ${doc._id} by user ${user.id}`,
+      `Document created with ID ${doc._id.toString()} by user ${user.id}`,
       'DocumentsService',
     );
 
@@ -90,7 +90,7 @@ export class DocumentsService {
       });
     } catch (queueError) {
       this.logger.error(
-        `Failed to enqueue processing job for document ${doc._id}: ${(queueError as Error).message}`,
+        `Failed to enqueue processing job for document ${doc._id.toString()}: ${(queueError as Error).message}`,
         (queueError as Error).stack,
         'DocumentsService',
       );
@@ -109,7 +109,7 @@ export class DocumentsService {
     const filter: FilterQuery<DocumentEntityDocument> = {};
 
     // RBAC: Non-admin users only view their own documents
-    if (user.role !== UserRole.ADMIN) {
+    if (user.role !== (UserRole.ADMIN as string)) {
       filter.ownerId = user.id;
     }
 
@@ -259,7 +259,7 @@ export class DocumentsService {
   }
 
   private checkPermission(doc: DocumentEntityDocument, user: UserContext): void {
-    if (user.role === UserRole.ADMIN) {
+    if (user.role === (UserRole.ADMIN as string)) {
       return;
     }
     if (doc.ownerId.toString() !== user.id) {
