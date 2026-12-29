@@ -18,5 +18,28 @@ export interface ProcessedDocument {
   documentId: string;
   textLength: number;
   pageCount: number | null;
+  /** Identifies the vectors that `/embeddings` returns now. */
+  embeddingModel: string;
   chunks: ExtractedChunk[];
+}
+
+export type EmbeddingKind = 'document' | 'query';
+
+/** Response of `POST /embeddings`. Vectors are only comparable within the same model. */
+export interface EmbeddingsResult {
+  model: string;
+  embeddings: number[][];
+}
+
+export interface ContextChunk {
+  chunkId: string;
+  documentTitle: string;
+  content: string;
+}
+
+/** Response of `POST /chat`. `answered` is false when the chunks lack the answer. */
+export interface GroundedAnswer {
+  answered: boolean;
+  answer: string;
+  citedChunkIds: string[];
 }

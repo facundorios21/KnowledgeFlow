@@ -91,9 +91,12 @@ export class DocumentProcessingProcessor extends WorkerHost {
     const processed = await this.extractText(doc, content);
     await job.updateProgress(50);
 
-    await this.documentChunksService.replaceForDocument(
-      documentId,
-      processed.chunks,
+    await this.permanentFailuresAreUnrecoverable(() =>
+      this.documentChunksService.indexForDocument(
+        documentId,
+        processed.chunks,
+        processed.embeddingModel,
+      ),
     );
     await job.updateProgress(75);
 
@@ -105,6 +108,7 @@ export class DocumentProcessingProcessor extends WorkerHost {
         textLength: processed.textLength,
         pageCount: processed.pageCount,
         chunkCount: processed.chunks.length,
+        summary: null,
       })
       .exec();
 
@@ -151,13 +155,21 @@ export class DocumentProcessingProcessor extends WorkerHost {
     doc: DocumentEntityDocument,
     content: Buffer,
   ): Promise<ProcessedDocument> {
-    try {
-      return await this.aiService.processDocument({
+    return this.permanentFailuresAreUnrecoverable(() =>
+      this.aiService.processDocument({
         documentId: doc._id.toString(),
         fileName: doc.fileName,
         mimeType: doc.mimeType,
         content,
-      });
+      }),
+    );
+  }
+
+  private async permanentFailuresAreUnrecoverable<T>(
+    call: () => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await call();
     } catch (error) {
       if (error instanceof AiServiceError && !error.retryable) {
         throw new UnrecoverableError(error.message);

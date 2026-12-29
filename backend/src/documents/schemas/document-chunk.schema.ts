@@ -5,7 +5,7 @@ export type DocumentChunkDocument = HydratedDocument<DocumentChunkEntity>;
 
 @Schema({ _id: false })
 export class ChunkMetadata {
-  /** Position of the chunk in the cleaned text of the document. */
+  /** Position of the chunk in the cleaned text of the document, in Unicode characters. */
   @Prop({ required: true })
   charStart!: number;
 
@@ -37,6 +37,14 @@ export class DocumentChunkEntity {
 
   @Prop({ type: SchemaFactory.createForClass(ChunkMetadata), required: true })
   metadata!: ChunkMetadata;
+
+  /** Large, so queries only bring it when they ask for it. */
+  @Prop({ type: [Number], required: true, select: false })
+  embedding!: number[];
+
+  /** Vectors of different models are not comparable: a search only uses its own. */
+  @Prop({ required: true })
+  embeddingModel!: string;
 
   createdAt?: Date;
 }

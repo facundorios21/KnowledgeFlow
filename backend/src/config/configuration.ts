@@ -22,7 +22,6 @@ export default () => ({
     url: process.env.AI_SERVICE_URL || 'http://localhost:8000',
     internalSecret: process.env.INTERNAL_SERVICE_SECRET || 'change_this_internal_shared_secret_for_dev_mode',
     timeoutMs: parseInt(process.env.AI_SERVICE_TIMEOUT_MS || '120000', 10),
-    geminiApiKey: process.env.GEMINI_API_KEY || '',
   },
   processing: {
     maxFileSizeMb: parseInt(process.env.MAX_FILE_SIZE_MB || '15', 10),

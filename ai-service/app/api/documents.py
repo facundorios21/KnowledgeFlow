@@ -53,5 +53,6 @@ def process(
         document_id=document_id,
         text_length=len(result.text),
         page_count=result.page_count,
+        embedding_model=settings.embedding_space,
         chunks=result.chunks,
     )

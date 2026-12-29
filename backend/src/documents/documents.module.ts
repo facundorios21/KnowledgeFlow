@@ -11,6 +11,8 @@ import { DocumentsController } from './documents.controller';
 import { FileValidationService } from './validators/file-validation.service';
 import { StorageModule } from './storage/storage.module';
 import { DocumentChunksModule } from './chunks/document-chunks.module';
+import { RagService } from './rag/rag.service';
+import { AiModule } from '../ai/ai.module';
 import { CustomLoggerService } from '../common/logger/custom-logger.service';
 import { QueuesModule } from '../queues/queues.module';
 
@@ -22,11 +24,13 @@ import { QueuesModule } from '../queues/queues.module';
     ConfigModule,
     QueuesModule,
     StorageModule,
+    AiModule,
     DocumentChunksModule,
   ],
   controllers: [DocumentsController],
   providers: [
     DocumentsService,
+    RagService,
     FileValidationService,
     CustomLoggerService,
   ],

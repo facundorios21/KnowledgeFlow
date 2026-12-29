@@ -5,6 +5,7 @@ import { Model } from 'mongoose';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { DocumentChunkEntity } from '../src/documents/schemas/document-chunk.schema';
+import { AiService } from '../src/ai/ai.service';
 
 describe('Documents Module (E2E)', () => {
   let app: INestApplication;
@@ -17,6 +18,25 @@ describe('Documents Module (E2E)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+
+    // Gemini is the only fake: these tests must be free, repeatable and work without a key
+    const ai = app.get(AiService, { strict: false });
+    jest.spyOn(ai, 'embed').mockImplementation((texts) =>
+      Promise.resolve({
+        model: 'gemini-embedding-2@768',
+        embeddings: texts.map((text) =>
+          ['vacaciones', 'horario'].map((word) => (text.includes(word) ? 1 : 0.1)),
+        ),
+      }),
+    );
+    jest.spyOn(ai, 'answer').mockImplementation((_question, chunks) =>
+      Promise.resolve({
+        answered: true,
+        answer: '14 días',
+        citedChunkIds: [chunks[0].chunkId],
+      }),
+    );
+    jest.spyOn(ai, 'summarize').mockResolvedValue('Resumen de prueba');
 
     app.setGlobalPrefix('api/v1', {
       exclude: ['health', 'api/docs'],
@@ -179,6 +199,31 @@ describe('Documents Module (E2E)', () => {
 
       await remove(doc.id);
       expect(await storedChunks(doc.id)).toHaveLength(0);
+    });
+
+    it('should answer, search and summarize using the stored chunks', async () => {
+      const text = `El horario es de 9 a 18. ${'Relleno. '.repeat(80)}Hay 14 días de vacaciones.`;
+      const doc = await uploadAndWait(Buffer.from(text), 'reglamento.txt');
+      const post = (path: string, body: object) =>
+        request(app.getHttpServer())
+          .post(`/api/v1/documents/${path}`)
+          .set('Authorization', `Bearer ${userToken}`)
+          .send(body);
+
+      const answer = await post(`${doc.id}/ask`, { question: '¿vacaciones?' }).expect(200);
+      expect(answer.body.answer).toBe('14 días');
+      expect(answer.body.sources[0].documentId).toBe(doc.id);
+      expect(answer.body.sources[0].content).toContain('vacaciones');
+
+      const found = await post('search', { query: 'horario', limit: 1 }).expect(200);
+      expect(found.body).toHaveLength(1);
+      expect(found.body[0].content).toContain('horario');
+
+      const summary = await post(`${doc.id}/summarize`, {}).expect(200);
+      expect(summary.body.summary).toBe('Resumen de prueba');
+
+      await post(`${doc.id}/ask`, { question: '  ' }).expect(400);
+      await remove(doc.id);
     });
 
     it('should mark a corrupt PDF as FAILED with the reason', async () => {

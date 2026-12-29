@@ -23,13 +23,14 @@ describe('DocumentProcessingProcessor', () => {
     documentId: 'doc-123',
     textLength: 4,
     pageCount: 1,
+    embeddingModel: 'model@2',
     chunks: [
       { chunkIndex: 0, content: 'Hola', charStart: 0, charEnd: 4, pageNumber: 1 },
     ],
   };
   const storage = { getFileBuffer: jest.fn() };
   const chunksService = {
-    replaceForDocument: jest.fn(),
+    indexForDocument: jest.fn(),
     deleteForDocument: jest.fn(),
   };
   const aiService = { processDocument: jest.fn() };
@@ -115,9 +116,10 @@ describe('DocumentProcessingProcessor', () => {
         mimeType: 'application/pdf',
         content,
       });
-      expect(chunksService.replaceForDocument).toHaveBeenCalledWith(
+      expect(chunksService.indexForDocument).toHaveBeenCalledWith(
         'doc-123',
         processed.chunks,
+        'model@2',
       );
       expect(mockDocModel.findByIdAndUpdate).toHaveBeenCalledWith('doc-123', {
         status: DocumentStatus.READY,
@@ -125,6 +127,7 @@ describe('DocumentProcessingProcessor', () => {
         textLength: 4,
         pageCount: 1,
         chunkCount: 1,
+        summary: null,
       });
       expect(mockJob.updateProgress).toHaveBeenCalledWith(25);
       expect(mockJob.updateProgress).toHaveBeenCalledWith(50);
@@ -246,7 +249,7 @@ describe('DocumentProcessingProcessor', () => {
       aiService.processDocument.mockRejectedValue(error);
 
       await expect(processor.process(job)).rejects.toBe(error);
-      expect(chunksService.replaceForDocument).not.toHaveBeenCalled();
+      expect(chunksService.indexForDocument).not.toHaveBeenCalled();
       expect(mockDocModel.findByIdAndUpdate).not.toHaveBeenCalled();
     });
 
@@ -258,6 +261,13 @@ describe('DocumentProcessingProcessor', () => {
       const error = await processor.process(job).catch((e: unknown) => e);
       expect(error).toBeInstanceOf(UnrecoverableError);
       expect((error as Error).message).toBe('The PDF is password-protected');
+    });
+
+    it('should not retry when embeddings can never be generated', async () => {
+      chunksService.indexForDocument.mockRejectedValue(
+        new AiServiceError('GEMINI_API_KEY is not configured', false),
+      );
+      await expect(processor.process(job)).rejects.toBeInstanceOf(UnrecoverableError);
     });
 
     it('should not retry when the stored file is missing', async () => {

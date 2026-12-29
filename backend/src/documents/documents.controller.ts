@@ -32,6 +32,13 @@ import { CreateDocumentDto } from './dto/create-document.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import { QueryDocumentsDto } from './dto/query-documents.dto';
 import {
+  AskDocumentDto,
+  AskDocumentResponseDto,
+  DocumentSourceDto,
+  SearchDocumentsDto,
+  SummarizeDocumentResponseDto,
+} from './dto/ask-document.dto';
+import {
   DocumentResponseDto,
   PaginatedDocumentsResponseDto,
 } from './dto/document-response.dto';
@@ -109,6 +116,21 @@ export class DocumentsController {
     return this.documentsService.findAll(queryDto, user);
   }
 
+  @Post('search')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Search fragments by meaning',
+    description:
+      'Semantic search in the READY documents of the user. Administrators search in all of them.',
+  })
+  @ApiOkResponse({ type: [DocumentSourceDto] })
+  async search(
+    @Body() searchDto: SearchDocumentsDto,
+    @CurrentUser() user: { id: string; role: string },
+  ): Promise<DocumentSourceDto[]> {
+    return this.documentsService.search(searchDto.query, searchDto.limit, user);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get document details by ID' })
   @ApiOkResponse({ type: DocumentResponseDto })
@@ -160,34 +182,31 @@ export class DocumentsController {
 
   @Post(':id/summarize')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Request document summary from AI service' })
+  @ApiOperation({
+    summary: 'Summarize a document',
+    description: 'Generated the first time and stored until the document is reprocessed.',
+  })
+  @ApiOkResponse({ type: SummarizeDocumentResponseDto })
   async summarize(
     @Param('id') id: string,
     @CurrentUser() user: { id: string; role: string },
-  ) {
+  ): Promise<SummarizeDocumentResponseDto> {
     return this.documentsService.summarize(id, user);
   }
 
   @Post(':id/ask')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Ask a specific question scoped to this document' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['question'],
-      properties: {
-        question: {
-          type: 'string',
-          example: '¿Cuáles son las políticas de seguridad para el trabajo remoto?',
-        },
-      },
-    },
+  @ApiOperation({
+    summary: 'Ask a question about this document',
+    description:
+      'Answers only with the contents of the document and returns the fragments used as sources.',
   })
+  @ApiOkResponse({ type: AskDocumentResponseDto })
   async ask(
     @Param('id') id: string,
-    @Body('question') question: string,
+    @Body() askDto: AskDocumentDto,
     @CurrentUser() user: { id: string; role: string },
-  ) {
-    return this.documentsService.ask(id, question, user);
+  ): Promise<AskDocumentResponseDto> {
+    return this.documentsService.ask(id, askDto.question, user);
   }
 }
