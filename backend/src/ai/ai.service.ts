@@ -60,15 +60,13 @@ export class AiService {
     );
 
     const body = await this.post('/documents/process', form);
-    const { error, value } = processedDocumentSchema.validate(body, {
-      convert: false,
-    });
-    if (error || value.documentId !== input.documentId) {
+    const result = processedDocumentSchema.validate(body, { convert: false });
+    if (result.error || result.value.documentId !== input.documentId) {
       throw new AiServiceError('AI service returned an invalid response', true, {
-        cause: error,
+        cause: result.error,
       });
     }
-    return value;
+    return result.value;
   }
 
   private async post(path: string, body: FormData): Promise<unknown> {

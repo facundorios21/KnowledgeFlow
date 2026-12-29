@@ -6,9 +6,9 @@ describe('DocumentChunksService', () => {
   it('removes the previous chunks before inserting the new ones', async () => {
     const calls: string[] = [];
     const deleteMany = jest.fn(() => ({
-      exec: async () => void calls.push('delete'),
+      exec: () => Promise.resolve(calls.push('delete')),
     }));
-    const insertMany = jest.fn(async () => void calls.push('insert'));
+    const insertMany = jest.fn(() => Promise.resolve(calls.push('insert')));
     const service = new DocumentChunksService({
       deleteMany,
       insertMany,
