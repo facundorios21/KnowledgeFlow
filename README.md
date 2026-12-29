@@ -140,20 +140,24 @@ Configurar como mínimo:
 
 ## 7. Ejecución con Docker Compose
 
-Para construir y levantar todos los servicios de infraestructura y aplicaciones:
+Para construir y levantar la infraestructura (Keycloak, PostgreSQL, MongoDB, Redis) y el backend:
 
 ```bash
 docker compose up --build
 ```
 
+`ai-service` (Fase 5) y `frontend` (Fase 12) todavía no tienen Dockerfile, así que están detrás de los perfiles `ai` y `frontend` de Compose y no se levantan por defecto. Al implementar cada uno, hay que quitar su línea `profiles` de `docker-compose.yml`.
+
+Los archivos subidos se guardan en el volumen `knowledgeflow-backend-uploads` y sobreviven a recrear el contenedor o a un `docker compose down`. `docker compose down -v` borra todos los datos, incluidos esos archivos.
+
 ### Puertos Expuestos
 
 | Servicio | URL / Puerto | Descripción |
 | :--- | :--- | :--- |
-| **Frontend** | `http://localhost:5173` | Aplicación Web (SPA) |
+| **Frontend** | `http://localhost:5173` | Aplicación Web (SPA). Pendiente, Fase 12 |
 | **Backend API** | `http://localhost:3000` | API REST NestJS & Swagger en `/api/docs` |
 | **Keycloak IAM** | `http://localhost:8080` | Consola de administración y endpoints OIDC |
-| **AI Service** | `http://localhost:8000` | Microservicio interno de IA |
+| **AI Service** | `http://localhost:8000` | Microservicio interno de IA. Pendiente, Fase 5 |
 | **MongoDB** | `localhost:27017` | Base de datos principal |
 | **Redis** | `localhost:6379` | Gestor de colas BullMQ |
 

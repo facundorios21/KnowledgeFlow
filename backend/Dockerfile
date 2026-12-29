@@ -29,6 +29,10 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=builder /usr/src/app/dist ./dist
 
+# Uploads directory must belong to the runtime user; a new named volume
+# mounted here inherits this ownership
+RUN mkdir -p uploads/documents && chown -R node:node uploads
+
 # Security: run application as unprivileged node user
 USER node
 
