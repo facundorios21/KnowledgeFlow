@@ -69,4 +69,5 @@ desktop.ini
 
 # Logs & Runtime data
 logs/
+backend/uploads/
 *.log
