@@ -25,6 +25,8 @@ export const environmentValidationSchema = Joi.object({
   KEYCLOAK_ISSUER_URL: Joi.string()
     .uri()
     .default('http://localhost:8080/realms/KnowledgeFlow'),
+  // Expected `aud` claim. Falls back to KEYCLOAK_CLIENT_ID_BACKEND when omitted.
+  KEYCLOAK_AUDIENCE: Joi.string().optional(),
   KEYCLOAK_JWKS_URI: Joi.string()
     .uri()
     .default('http://localhost:8080/realms/KnowledgeFlow/protocol/openid-connect/certs'),

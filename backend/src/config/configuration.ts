@@ -16,6 +16,10 @@ export default () => ({
     backendClientId: process.env.KEYCLOAK_CLIENT_ID_BACKEND || 'knowledgeflow-backend',
     frontendClientId: process.env.KEYCLOAK_CLIENT_ID_FRONTEND || 'knowledgeflow-frontend',
     issuerUrl: process.env.KEYCLOAK_ISSUER_URL || 'http://localhost:8080/realms/KnowledgeFlow',
+    audience:
+      process.env.KEYCLOAK_AUDIENCE ||
+      process.env.KEYCLOAK_CLIENT_ID_BACKEND ||
+      'knowledgeflow-backend',
     jwksUri: process.env.KEYCLOAK_JWKS_URI || 'http://localhost:8080/realms/KnowledgeFlow/protocol/openid-connect/certs',
   },
   aiService: {
