@@ -1,7 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { getModelToken } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { DocumentChunkEntity } from '../src/documents/schemas/document-chunk.schema';
 
 describe('Documents Module (E2E)', () => {
   let app: INestApplication;
@@ -125,6 +128,66 @@ describe('Documents Module (E2E)', () => {
       .set('Authorization', `Bearer ${userToken}`)
       .attach('file', fakePdfBuffer, 'fake.pdf')
       .expect(400);
+  });
+
+  // Requires ai-service running with the same INTERNAL_SERVICE_SECRET
+  describe('Text extraction', () => {
+    const uploadAndWait = async (content: Buffer, fileName: string) => {
+      const upload = await request(app.getHttpServer())
+        .post('/api/v1/documents')
+        .set('Authorization', `Bearer ${userToken}`)
+        .attach('file', content, fileName)
+        .expect(201);
+
+      const deadline = Date.now() + 20000;
+      let body = upload.body;
+      while (body.status === 'PROCESSING' && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        const response = await request(app.getHttpServer())
+          .get(`/api/v1/documents/${upload.body.id}`)
+          .set('Authorization', `Bearer ${userToken}`)
+          .expect(200);
+        body = response.body;
+      }
+      return body;
+    };
+
+    const storedChunks = (documentId: string) =>
+      app
+        .get<Model<DocumentChunkEntity>>(getModelToken(DocumentChunkEntity.name))
+        .find({ documentId })
+        .sort({ chunkIndex: 1 })
+        .exec();
+
+    const remove = (documentId: string) =>
+      request(app.getHttpServer())
+        .delete(`/api/v1/documents/${documentId}`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .expect(200);
+
+    it('should extract and store the text, and delete it with the document', async () => {
+      const text = 'Artículo 1. El año de vigencia comienza en marzo. '.repeat(40);
+      const doc = await uploadAndWait(Buffer.from(text), 'reglamento.txt');
+
+      expect(doc.status).toBe('READY');
+      expect(doc.textLength).toBe(text.trim().length);
+
+      const chunks = await storedChunks(doc.id);
+      expect(chunks.length).toBeGreaterThan(1);
+      expect(chunks).toHaveLength(doc.chunkCount);
+      expect(chunks[0].content).toContain('El año de vigencia');
+
+      await remove(doc.id);
+      expect(await storedChunks(doc.id)).toHaveLength(0);
+    });
+
+    it('should mark a corrupt PDF as FAILED with the reason', async () => {
+      const doc = await uploadAndWait(Buffer.from('%PDF-1.4 broken'), 'roto.pdf');
+
+      expect(doc.status).toBe('FAILED');
+      expect(doc.processingError).toContain('corrupt');
+      await remove(doc.id);
+    });
   });
 
   it('DELETE /api/v1/documents/:id should delete document and physical storage', async () => {

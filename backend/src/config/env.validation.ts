@@ -34,6 +34,7 @@ export const environmentValidationSchema = Joi.object({
   INTERNAL_SERVICE_SECRET: Joi.string()
     .min(16)
     .default('change_this_internal_shared_secret_for_dev_mode'),
+  AI_SERVICE_TIMEOUT_MS: Joi.number().integer().positive().default(120000),
   GEMINI_API_KEY: Joi.string().allow('').optional(),
 
   // Processing defaults

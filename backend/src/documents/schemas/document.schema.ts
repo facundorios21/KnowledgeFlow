@@ -53,6 +53,17 @@ export class DocumentEntity {
   @Prop({ default: null })
   processingError?: string;
 
+  /** Characters of the extracted text, once processed. */
+  @Prop({ type: Number, default: null })
+  textLength?: number | null;
+
+  /** Only for formats with pages (PDF). */
+  @Prop({ type: Number, default: null })
+  pageCount?: number | null;
+
+  @Prop({ type: Number, default: null })
+  chunkCount?: number | null;
+
   createdAt?: Date;
   updatedAt?: Date;
 }
