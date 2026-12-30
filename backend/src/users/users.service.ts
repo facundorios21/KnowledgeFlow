@@ -49,14 +49,14 @@ export class UsersService {
         this.logger.log(`Created new local user profile for Keycloak user ${keycloakUserId} (${email})`, 'UsersService');
       }
     } else {
-      // Synchronize name or admin role if updated
+      // Keycloak decides the role, also when it takes the admin role away
       let changed = false;
       if (name && user.name !== name) {
         user.name = name;
         changed = true;
       }
-      if (isAdmin && user.role !== UserRole.ADMIN) {
-        user.role = UserRole.ADMIN;
+      if (user.role !== mappedRole) {
+        user.role = mappedRole;
         changed = true;
       }
       if (changed) {

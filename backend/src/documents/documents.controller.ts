@@ -29,6 +29,7 @@ import {
 
 import { DocumentsService } from './documents.service';
 import { CreateDocumentDto } from './dto/create-document.dto';
+import { DocumentStatsDto } from './dto/document-stats.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import { QueryDocumentsDto } from './dto/query-documents.dto';
 import {
@@ -53,7 +54,8 @@ export class DocumentsController {
 
   @Post()
   @RateLimit('upload')
-  @UseInterceptors(FileInterceptor('file'))
+  // Browsers send the file name in UTF-8, but multer reads it as latin1 by default
+  @UseInterceptors(FileInterceptor('file', { defParamCharset: 'utf8' }))
   @ApiOperation({
     summary: 'Upload a document (PDF, TXT, DOCX) with metadata',
     description:
@@ -132,6 +134,18 @@ export class DocumentsController {
     @CurrentUser() user: { id: string; role: string },
   ): Promise<DocumentSourceDto[]> {
     return this.documentsService.search(searchDto.query, searchDto.limit, user);
+  }
+
+  @Get('stats') // before ':id'
+  @ApiOperation({
+    summary: 'Count documents by status',
+    description: 'Counts what the user can list: administrators count all of them.',
+  })
+  @ApiOkResponse({ type: DocumentStatsDto })
+  async getStats(
+    @CurrentUser() user: { id: string; role: string },
+  ): Promise<DocumentStatsDto> {
+    return this.documentsService.getStats(user);
   }
 
   @Get(':id')

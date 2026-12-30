@@ -13,6 +13,7 @@ import {
 import { StorageModule } from '../documents/storage/storage.module';
 import { DocumentChunksModule } from '../documents/chunks/document-chunks.module';
 import { AiModule } from '../ai/ai.module';
+import { RealtimeModule } from '../realtime/realtime.module';
 import { CustomLoggerService } from '../common/logger/custom-logger.service';
 
 @Module({
@@ -38,6 +39,7 @@ import { CustomLoggerService } from '../common/logger/custom-logger.service';
     StorageModule,
     DocumentChunksModule,
     AiModule,
+    RealtimeModule,
   ],
   providers: [
     DocumentProcessingProducer,

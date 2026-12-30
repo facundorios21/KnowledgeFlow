@@ -20,6 +20,7 @@ import {
 } from '../../documents/storage/storage-provider.interface';
 import { DocumentChunksService } from '../../documents/chunks/document-chunks.service';
 import { AiService } from '../../ai/ai.service';
+import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { AiServiceError } from '../../ai/ai-service.error';
 import { ProcessedDocument } from '../../ai/ai.types';
 import { CustomLoggerService } from '../../common/logger/custom-logger.service';
@@ -33,6 +34,7 @@ export class DocumentProcessingProcessor extends WorkerHost {
     private readonly storageProvider: StorageProvider,
     private readonly documentChunksService: DocumentChunksService,
     private readonly aiService: AiService,
+    private readonly realtime: RealtimeGateway,
     private readonly logger: CustomLoggerService,
   ) {
     super();
@@ -125,6 +127,7 @@ export class DocumentProcessingProcessor extends WorkerHost {
         processedAt: new Date().toISOString(),
       };
     }
+    this.notify(updated, DocumentStatus.READY);
     await job.updateProgress(100);
 
     this.logger.log(
@@ -178,6 +181,13 @@ export class DocumentProcessingProcessor extends WorkerHost {
     }
   }
 
+  private notify(doc: DocumentEntityDocument, status: DocumentStatus): void {
+    this.realtime.documentChanged(doc.ownerId.toString(), {
+      documentId: doc._id.toString(),
+      status,
+    });
+  }
+
   @OnWorkerEvent('failed')
   async onFailed(
     job: Job<DocumentProcessingJobData> | undefined,
@@ -205,12 +215,15 @@ export class DocumentProcessingProcessor extends WorkerHost {
 
     if (isFinalAttempt) {
       try {
-        await this.documentModel
+        const updated = await this.documentModel
           .findByIdAndUpdate(documentId, {
             status: DocumentStatus.FAILED,
             processingError: error.message || 'Unknown processing failure',
           })
           .exec();
+        if (updated) {
+          this.notify(updated, DocumentStatus.FAILED);
+        }
 
         this.logger.warn(
           `Document ${documentId} marked as FAILED after ${job.attemptsMade} attempt(s).`,

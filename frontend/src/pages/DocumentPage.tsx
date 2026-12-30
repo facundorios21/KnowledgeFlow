@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
+import { POLL_MS } from '../realtime';
 import { api, type Doc } from '../api';
 import { ConfirmDelete, ErrorNote, Status } from '../components';
 import { explain } from '../errors';
@@ -17,7 +18,7 @@ export function DocumentPage() {
   const document = useQuery({
     queryKey: ['document', id],
     queryFn: () => api.getDocument(id),
-    refetchInterval: ({ state }) => (state.data?.status === 'PROCESSING' ? 1500 : false),
+    refetchInterval: ({ state }) => (state.data?.status === 'PROCESSING' ? POLL_MS : false),
   });
   const summary = useMutation({ mutationFn: () => api.summarizeDocument(id) });
 

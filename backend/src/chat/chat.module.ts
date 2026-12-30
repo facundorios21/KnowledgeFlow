@@ -19,5 +19,6 @@ import { DocumentsModule } from '../documents/documents.module';
   ],
   controllers: [ChatController],
   providers: [ChatService],
+  exports: [MongooseModule],
 })
 export class ChatModule {}

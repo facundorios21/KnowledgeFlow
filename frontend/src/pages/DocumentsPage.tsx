@@ -3,9 +3,10 @@ import { useDeferredValue, useState, type DragEvent } from 'react';
 import { Link } from 'react-router';
 
 import { api, type DocumentStatus } from '../api';
-import { ErrorNote, Status } from '../components';
+import { ErrorNote, Pager, Status } from '../components';
 import { errorText, explain } from '../errors';
 import { formatDate, formatSize } from '../format';
+import { POLL_MS } from '../realtime';
 
 const MAX_SIZE_MB = 15;
 
@@ -21,7 +22,7 @@ export function DocumentsPage() {
     queryFn: () => api.listDocuments(filters),
     placeholderData: keepPreviousData,
     refetchInterval: ({ state }) =>
-      state.data?.data.some((doc) => doc.status === 'PROCESSING') ? 1500 : false,
+      state.data?.data.some((doc) => doc.status === 'PROCESSING') ? POLL_MS : false,
   });
 
   const [uploading, setUploading] = useState(0);
@@ -141,19 +142,7 @@ export function DocumentsPage() {
           ))}
         </ul>
       )}
-      {data && data.totalPages > 1 && (
-        <div className="row pager">
-          <button disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            Anterior
-          </button>
-          <span>
-            Página {data.page} de {data.totalPages}
-          </span>
-          <button disabled={page >= data.totalPages} onClick={() => setPage(page + 1)}>
-            Siguiente
-          </button>
-        </div>
-      )}
+      {data && <Pager page={page} totalPages={data.totalPages} onChange={setPage} />}
     </main>
   );
 }
