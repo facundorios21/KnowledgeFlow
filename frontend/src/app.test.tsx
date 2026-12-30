@@ -161,11 +161,14 @@ it('shows the administrator the documents of one user', async () => {
   const stats = { total: 1, ready: 1, pending: 0, failed: 0 };
   const user = { id: 'u1', name: 'Ana', email: 'ana@x.com', role: 'USER', documents: 1, storedBytes: 2048 };
   routes['GET admin/metrics'] = () => [200, { users: 1, documents: stats, storedBytes: 2048, conversations: 0, questionsLastWeek: 3 }];
+  routes['GET admin/activity'] = () => [200, [{ name: 'ai/chat', count: 3, errorCount: 1, averageMs: 1450, maxMs: 6200, inputTokens: 1200, outputTokens: 34, chunks: 0 }]];
   routes['GET admin/users'] = () => [200, page([user])];
   routes['GET admin/documents'] = () => [200, page([{ ...doc, ownerName: 'Ana' }])];
   open('/admin');
   await userEvent.click(await screen.findByRole('button', { name: 'Ana' }));
   expect(await screen.findByText('Documentos de Ana')).toBeTruthy();
+  const row = screen.getByText('Respuestas con fuentes').closest('tr');
+  expect(row?.textContent).toBe('Respuestas con fuentes311,5 s6,2 s1.234');
   expect(fetchMock.mock.calls.some(([url]) => url.endsWith('admin/documents?page=1&ownerId=u1'))).toBe(true);
 });
 

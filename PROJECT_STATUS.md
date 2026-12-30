@@ -6,8 +6,8 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## Estado General
 
-* **Fase Actual:** `FASE 14 — Docker`
-* **Progreso Global:** 15 / 18 fases implementadas (Fases 0 a 14).
+* **Fase Actual:** `FASE 16 — Observability`
+* **Progreso Global:** 17 / 18 fases implementadas (Fases 0 a 16).
 * **Fecha de Última Actualización:** 2026-12-30
 
 ---
@@ -158,12 +158,23 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 - [x] **Correcciones de cuentas:** El primer ingreso de un usuario daba 401 en los pedidos simultáneos. Y quien se registraba con un email que otro había dejado de usar heredaba su cuenta: ahora solo se vincula si Keycloak verificó el email, y un cambio de email se copia a la aplicación.
 - [x] **Testing:** 156 unitarios y 50 E2E en `backend`, y recorrido en el navegador de una instalación de producción aparte.
 
+### FASE 15 — CI/CD (Implementada)
+- [x] **En cada pull request y en `master` (`.github/workflows/ci.yml`):** Lint, tipos, tests unitarios y E2E, y build del frontend. No usa claves reales.
+- [x] **Docker:** Construye las imágenes, levanta la instalación de producción desde cero, la revisa por HTTPS, y copia y restaura los datos.
+- [x] **Revisión de una instalación (`infrastructure/production/check.sh`):** El mismo control sirve para un servidor real.
+- El despliegue es manual, con la guía de `infrastructure/production/`: todavía no hay un servidor.
+
+### FASE 16 — Observability (Implementada)
+- [x] **Métricas (`backend/src/metrics/`):** Cantidad, errores, demora media y máxima de los pedidos, el procesamiento de documentos, la búsqueda de fragmentos y cada operación de IA, con sus tokens. Se guardan totales por día durante 90 días.
+- [x] **Tokens:** `ai-service` informa en los encabezados de cada respuesta lo que consumió en Gemini, también cuando falla.
+- [x] **Administración:** Tabla con la actividad de los últimos 7 días (`GET /admin/activity`).
+- [x] **Privacidad:** Las métricas no dicen quién ni sobre qué. Los logs dejaron de incluir emails, nombres de archivo y textos buscados.
+- [x] **Testing:** 122 tests en `ai-service`, 160 unitarios y 51 E2E en `backend`, 20 en `frontend`. Los tokens se comprobaron con Gemini real.
+
 ---
 
 ## 2. Funcionalidades Pendientes (Próximas Fases)
 
-- [ ] **FASE 15 — CI/CD:** GitHub Actions workflows para linting, typecheck, testing y docker builds.
-- [ ] **FASE 16 — Observability:** Logs estructurados, métricas de latencia y monitoreo de costos LLM.
 - [ ] **FASE 17 — Finalization:** Auditoría final, datos de prueba y release.
 
 ---
@@ -207,6 +218,7 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 * **D-026 (Los avisos no llevan contenido):** El WebSocket acepta los mismos tokens que la API, se corta cuando vencen y solo dice qué documento cambió. Los datos se piden siempre a la API, que controla los permisos.
 * **D-027 (Caddy en vez de Nginx):** Consigue y renueva el certificado solo, y toda la configuración entra en un archivo corto.
 * **D-028 (Producción en un archivo aparte):** Si fuera un agregado a `docker-compose.yml`, compartiría nombres y volúmenes con desarrollo, y podría heredar los usuarios de ejemplo.
+* **D-029 (Métricas en MongoDB):** Alcanza para una sola instalación sin sumar Prometheus ni Grafana. Se acumulan en memoria y se guardan cada 10 segundos: un corte brusco pierde como mucho ese tramo.
 
 ### Limitaciones conocidas
 
@@ -226,11 +238,11 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## 5. Próximo Paso Inmediato (Punto de Continuación para Agentes)
 
-* **Siguiente Fase a Implementar:** **`FASE 15 — CI/CD`** (definida en `plan.md`).
-* **Alcance de la Fase 15:** el CI ya corre lint, tipos, tests y E2E. Falta construir y revisar las imágenes de Docker.
+* **Siguiente Fase a Implementar:** **`FASE 17 — Finalization`** (definida en `plan.md`).
+* **Alcance de la Fase 17:** documentación, diagrama de arquitectura, datos de demostración y revisión final.
 * **Cómo retomar en otra máquina:**
   1. Clonar el repositorio y copiar `.env.example` a `.env`, con tu `GEMINI_API_KEY`.
   2. Backend: `cd backend && npm install && npm test`.
   3. AI service: seguir `ai-service/README.md` y ejecutar `pytest`.
   4. Tests E2E: `docker compose up -d --build keycloak-db keycloak mongodb redis ai-service` y luego `cd backend && npm run test:e2e`.
-  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 15"*.
+  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 17"*.

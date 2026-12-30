@@ -9,6 +9,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.security import InternalRequestGuard
+from app.core.usage import UsageHeaders
 from app.gemini.client import GeminiClient
 
 
@@ -40,6 +41,7 @@ def create_app(
         secret=settings.internal_service_secret.get_secret_value(),
         max_file_size_bytes=settings.max_file_size_bytes,
     )
+    app.add_middleware(UsageHeaders)
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(documents.router)

@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { RagService } from './rag.service';
 import { AiService } from '../../ai/ai.service';
 import { AiServiceError } from '../../ai/ai-service.error';
+import { MetricsService } from '../../metrics/metrics.service';
 import { DocumentChunksService } from '../chunks/document-chunks.service';
 
 describe('RagService', () => {
@@ -28,6 +29,7 @@ describe('RagService', () => {
     ai as unknown as AiService,
     chunks as unknown as DocumentChunksService,
     vectorStore,
+    { measure: (_name: string, action: () => Promise<unknown>) => action() } as unknown as MetricsService,
   );
 
   beforeEach(() => {

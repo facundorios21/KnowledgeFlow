@@ -193,6 +193,6 @@ En desarrollo solo se pueden abrir desde la misma máquina.
 - [x] **FASE 12:** Frontend en React: inicio, documentos, búsqueda, chat, administración y avisos en vivo.
 - [x] **FASE 13:** Testing Integral (Jest, Pytest, AI evaluations).
 - [x] **FASE 14:** Docker Production Hardening.
-- [ ] **FASE 15:** CI/CD con GitHub Actions.
-- [ ] **FASE 16:** Observabilidad y métricas de costos de IA.
+- [x] **FASE 15:** CI/CD con GitHub Actions.
+- [x] **FASE 16:** Observabilidad y métricas de costos de IA.
 - [ ] **FASE 17:** Auditoría final y cierre de release.

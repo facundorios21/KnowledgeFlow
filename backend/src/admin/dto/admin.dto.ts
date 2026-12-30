@@ -30,6 +30,42 @@ export class AdminDocumentsQueryDto extends PageQueryDto {
   ownerId?: string;
 }
 
+export class AdminActivityQueryDto {
+  @ApiPropertyOptional({ default: 7, minimum: 1, maximum: 90 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(90)
+  days: number = 7;
+}
+
+export class OperationSummaryDto {
+  @ApiProperty({ example: 'ai/chat', description: '`ai/...` are the calls to the AI service' })
+  name!: string;
+
+  @ApiProperty({ example: 120 })
+  count!: number;
+
+  @ApiProperty({ example: 2 })
+  errorCount!: number;
+
+  @ApiProperty({ example: 1450 })
+  averageMs!: number;
+
+  @ApiProperty({ example: 6200 })
+  maxMs!: number;
+
+  @ApiProperty({ example: 52000, description: 'Tokens sent to Gemini' })
+  inputTokens!: number;
+
+  @ApiProperty({ example: 8100, description: 'Tokens Gemini answered, reasoning included' })
+  outputTokens!: number;
+
+  @ApiProperty({ example: 0, description: 'Only for `document`: fragments created' })
+  chunks!: number;
+}
+
 export class AdminMetricsDto {
   @ApiProperty({ example: 8 })
   users!: number;

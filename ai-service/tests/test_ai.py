@@ -330,3 +330,15 @@ def test_logs_neither_the_key_nor_the_contents(ai: TestClient, gemini: FakeGemin
     assert "Gemini call" in output
     for private in (API_KEY, "secreto", "pregunta privada", "vacaciones"):
         assert private not in output
+
+
+def test_reports_what_the_request_consumed(ai: TestClient, gemini: FakeGemini) -> None:
+    usage = {"promptTokenCount": 100, "candidatesTokenCount": 20, "thoughtsTokenCount": 5}
+    gemini.reply = lambda _: httpx.Response(200, json={"usageMetadata": usage})
+    response = ask(ai)  # charged, although there is no answer inside
+
+    assert response.status_code >= 400
+    assert response.headers["x-gemini-calls"] == "1"
+    assert response.headers["x-gemini-input-tokens"] == "100"
+    assert response.headers["x-gemini-output-tokens"] == "25"
+    assert "x-gemini-calls" not in ai.get("/health").headers

@@ -35,7 +35,7 @@ export class LocalStorageProvider implements StorageProvider {
     const destinationPath = path.join(this.uploadDir, storageKey);
 
     await fs.writeFile(destinationPath, file.buffer);
-    this.logger.log(`Saved file ${file.originalname} -> ${storageKey}`, 'LocalStorageProvider');
+    this.logger.log(`Saved file ${storageKey}`, 'LocalStorageProvider');
 
     // Return a standardized URL/path representation
     return {

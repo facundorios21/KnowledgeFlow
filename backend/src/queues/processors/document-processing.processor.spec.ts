@@ -13,6 +13,7 @@ import { STORAGE_PROVIDER } from '../../documents/storage/storage-provider.inter
 import { DocumentChunksService } from '../../documents/chunks/document-chunks.service';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { AiService } from '../../ai/ai.service';
+import { MetricsService } from '../../metrics/metrics.service';
 import { AiServiceError } from '../../ai/ai-service.error';
 
 describe('DocumentProcessingProcessor', () => {
@@ -59,6 +60,10 @@ describe('DocumentProcessingProcessor', () => {
         { provide: DocumentChunksService, useValue: chunksService },
         { provide: AiService, useValue: aiService },
         { provide: RealtimeGateway, useValue: realtime },
+        {
+          provide: MetricsService,
+          useValue: { measure: (_name: string, action: () => Promise<unknown>) => action() },
+        },
         {
           provide: CustomLoggerService,
           useValue: {
