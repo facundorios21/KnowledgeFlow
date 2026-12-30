@@ -27,7 +27,7 @@ export class UpdateDocumentDto {
   })
   @IsOptional()
   @Transform(({ value }) => {
-    if (Array.isArray(value)) return value;
+    if (Array.isArray(value)) return value as unknown[];
     if (typeof value === 'string') {
       return value
         .split(',')

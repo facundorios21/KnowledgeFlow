@@ -11,7 +11,7 @@ export class LocalStorageProvider implements StorageProvider {
 
   constructor(private readonly logger: CustomLoggerService) {
     this.uploadDir = path.resolve(process.cwd(), 'uploads', 'documents');
-    this.ensureUploadDirExists();
+    void this.ensureUploadDirExists();
   }
 
   private async ensureUploadDirExists(): Promise<void> {
@@ -68,7 +68,7 @@ export class LocalStorageProvider implements StorageProvider {
 
     try {
       return await fs.readFile(filePath);
-    } catch (error) {
+    } catch {
       throw new NotFoundException(`File at ${fileUrl} not found on disk`);
     }
   }
