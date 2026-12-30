@@ -11,6 +11,7 @@ import { CustomLoggerService } from '../../common/logger/custom-logger.service';
 import { DocumentProcessingJobData } from '../constants/queue.constants';
 import { STORAGE_PROVIDER } from '../../documents/storage/storage-provider.interface';
 import { DocumentChunksService } from '../../documents/chunks/document-chunks.service';
+import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { AiService } from '../../ai/ai.service';
 import { AiServiceError } from '../../ai/ai-service.error';
 
@@ -34,13 +35,14 @@ describe('DocumentProcessingProcessor', () => {
     deleteForDocument: jest.fn(),
   };
   const aiService = { processDocument: jest.fn() };
+  const realtime = { documentChanged: jest.fn() };
 
   beforeEach(async () => {
     jest.resetAllMocks();
     mockDocModel = {
       findById: jest.fn(),
       findByIdAndUpdate: jest.fn().mockReturnValue({
-        exec: jest.fn().mockResolvedValue({ _id: 'doc-123' }),
+        exec: jest.fn().mockResolvedValue({ _id: 'doc-123', ownerId: 'user-456' }),
       }),
     };
     storage.getFileBuffer.mockResolvedValue(content);
@@ -56,6 +58,7 @@ describe('DocumentProcessingProcessor', () => {
         { provide: STORAGE_PROVIDER, useValue: storage },
         { provide: DocumentChunksService, useValue: chunksService },
         { provide: AiService, useValue: aiService },
+        { provide: RealtimeGateway, useValue: realtime },
         {
           provide: CustomLoggerService,
           useValue: {
@@ -110,6 +113,10 @@ describe('DocumentProcessingProcessor', () => {
       const result = await processor.process(mockJob);
 
       expect(result.status).toBe('READY');
+      expect(realtime.documentChanged).toHaveBeenCalledWith('user-456', {
+        documentId: 'doc-123',
+        status: DocumentStatus.READY,
+      });
       expect(aiService.processDocument).toHaveBeenCalledWith({
         documentId: 'doc-123',
         fileName: 'sample.pdf',

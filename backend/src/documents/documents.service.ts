@@ -19,6 +19,7 @@ import { DocumentChunksService } from './chunks/document-chunks.service';
 import { RagService, ReadableDocument } from './rag/rag.service';
 import { FileValidationService } from './validators/file-validation.service';
 import { CreateDocumentDto } from './dto/create-document.dto';
+import { DocumentStatsDto } from './dto/document-stats.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import { QueryDocumentsDto } from './dto/query-documents.dto';
 import {
@@ -163,6 +164,19 @@ export class DocumentsService {
       limit,
       totalPages: Math.ceil(total / limit) || 1,
     };
+  }
+
+  /** Counts the same documents that `findAll` lists. */
+  async getStats(user: UserContext): Promise<DocumentStatsDto> {
+    const owner = user.role === (UserRole.ADMIN as string) ? {} : { ownerId: user.id };
+    const count = (...statuses: DocumentStatus[]) =>
+      this.documentModel.countDocuments({ ...owner, status: { $in: statuses } }).exec();
+    const [ready, pending, failed] = await Promise.all([
+      count(DocumentStatus.READY),
+      count(DocumentStatus.UPLOADING, DocumentStatus.PROCESSING),
+      count(DocumentStatus.FAILED),
+    ]);
+    return { total: ready + pending + failed, ready, pending, failed };
   }
 
   async findById(id: string, user: UserContext): Promise<DocumentResponseDto> {

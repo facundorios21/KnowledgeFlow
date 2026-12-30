@@ -38,11 +38,25 @@ input, select, textarea { min-height: 44px; padding: 8px 12px; border: 1px solid
 .top { display: flex; align-items: center; gap: 8px 20px; padding: 8px 20px; background: var(--panel); }
 .brand { font-weight: 700; font-size: 18px; letter-spacing: -0.02em; text-decoration: none; }
 .top nav { display: flex; gap: 4px; margin-right: auto; }
-.top nav a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; text-decoration: none; color: var(--soft); }
+.top nav a { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; text-decoration: none; color: var(--soft); }
 .top nav a.active { color: var(--ink); font-weight: 600; background: var(--bg); }
 .who { color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .page { flex: 1; overflow-y: auto; padding: 36px max(20px, calc(50vw - 480px)) 64px; }
 
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; margin: 0 0 32px; padding: 20px; border-radius: 10px; background: var(--panel); }
+.stats dt { font-size: 14px; color: var(--soft); }
+.stats dd { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.section { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 32px; }
+.section h2 { margin: 0; }
+.search { display: flex; gap: 10px; margin-bottom: 24px; }
+.search input { flex: 1; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); text-align: left; }
+th { font-size: 14px; font-weight: 500; color: var(--soft); white-space: nowrap; }
+td small { display: block; color: var(--soft); font-size: 14px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.link { min-height: 0; padding: 0; border: 0; background: none; font-weight: 600; text-align: left; text-decoration: underline; }
 .drop { position: relative; display: grid; gap: 2px; justify-items: center; padding: 28px 16px; border: 2px dashed var(--line); border-radius: 10px; text-align: center; cursor: pointer; }
 .drop:hover, .drop.over, .drop:focus-within { border-color: var(--ink); background: var(--panel); }
 .drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -119,6 +133,9 @@ blockquote footer { margin-top: 8px; font-size: 14px; color: var(--soft); }
   .who { display: none; }
   .top { padding: 8px 12px; gap: 8px; }
   .top .brand { display: none; }
+  .top nav { flex: 1; overflow-x: auto; scrollbar-width: none; }
+  .top nav a { padding: 0 9px; }
+  .stats { grid-template-columns: 1fr 1fr; }
   .filters { flex-direction: column; }
   .chat { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .history { max-height: 150px; }
