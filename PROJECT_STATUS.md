@@ -6,8 +6,8 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## Estado General
 
-* **Fase Actual:** `FASE 12 — Frontend` (primera versión, adelantada a pedido; la Fase 10 queda para después)
-* **Progreso Global:** 10 / 18 fases implementadas (Fases 0 a 9).
+* **Fase Actual:** `FASE 12 — Frontend` (primera versión)
+* **Progreso Global:** 11 / 18 fases implementadas (Fases 0 a 10), más la primera versión de la 12.
 * **Fecha de Última Actualización:** 2026-12-30
 
 ---
@@ -117,6 +117,13 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 - [x] **Testing:** 111 tests en `ai-service`, 103 unitarios y 21 E2E en `backend`. Probado además con todo en contenedores y Gemini real.
 - [x] **Interfaz:** Incluida en la primera versión del frontend.
 
+### FASE 10 — Agent (Implementada)
+- [x] **Bucle propio (`backend/src/agent/`):** Gemini elige herramientas, NestJS las ejecuta y le devuelve el resultado, hasta que responde. Como máximo, `AGENT_MAX_STEPS` rondas.
+- [x] **Herramientas de solo lectura:** `search_documents`, `list_documents`, `get_document` y `summarize_document`, con filtros por etiqueta y fecha de subida.
+- [x] **Permisos:** El agente solo alcanza los documentos del usuario y de la conversación. Los argumentos del modelo se validan como si fueran de un atacante.
+- [x] **Uso:** `POST /chat` con `mode: "AGENT"`, o la opción "Modo agente" del chat.
+- [x] **Testing:** 121 tests en `ai-service`, 121 unitarios y 22 E2E en `backend`. Probado con Gemini real: listar, buscar y resumir, repreguntar, pedir un borrado y preguntar algo ajeno.
+
 ### FASE 12 — Frontend (Primera versión)
 - [x] **Ingreso y registro:** Delegados a Keycloak con Authorization Code + PKCE. Los tokens solo viven en memoria.
 - [x] **Documentos:** Subida múltiple, búsqueda, filtro, estado actualizado, resumen, edición, reprocesamiento y borrado.
@@ -129,7 +136,6 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## 2. Funcionalidades Pendientes (Próximas Fases)
 
-- [ ] **FASE 10 — Agent:** Agente autónomo con llamadas a herramientas (Tool Calling).
 - [ ] **FASE 11 — AI Security:** Protección contra prompt injection, filtración de datos y rate limiting de IA.
 - [ ] **FASE 12 — Frontend:** Panel de inicio, búsqueda por significado, administración y WebSockets.
 - [ ] **FASE 13 — Testing:** Cobertura exhaustiva (unit, integration, e2e, AI evaluation).
@@ -173,6 +179,8 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 * **D-020 (Se guarda al final):** Pregunta y respuesta se guardan juntas cuando Gemini contesta. Si falla, no queda nada a medias y se puede reenviar el mensaje.
 * **D-021 (Conversaciones privadas):** Ni un administrador puede abrir las de otro usuario: recibe `404`.
 * **D-022 (Un reintento ante 503):** Gemini devuelve 503 aislados por sobrecarga. `ai-service` reintenta una vez, tras un segundo.
+* **D-023 (La respuesta del agente también es una herramienta):** Gemini está obligado a llamar siempre a una función, y `answer` termina la tarea. Así la respuesta llega estructurada y con sus fuentes numeradas.
+* **D-024 (`ai-service` no guarda el estado del agente):** NestJS le reenvía cada paso completo. Las partes de Gemini vuelven intactas porque rechaza sus propias llamadas sin la firma.
 
 ### Limitaciones conocidas
 
@@ -189,11 +197,11 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## 5. Próximo Paso Inmediato (Punto de Continuación para Agentes)
 
-* **Siguiente Fase a Implementar:** **`FASE 10 — Agent`** (definida en `plan.md`, secciones 20 a 22 y 49).
-* **Alcance de la Fase 10:** agente con herramientas (`search_documents`, `get_document`, `summarize_document`), con verificación de permisos en cada una.
+* **Siguiente Fase a Implementar:** **`FASE 11 — AI Security`** (definida en `plan.md`, secciones 23, 24, 43 y 49).
+* **Alcance de la Fase 11:** límites de uso por usuario en los endpoints de IA y de subida, y pruebas específicas contra prompt injection.
 * **Cómo retomar en otra máquina:**
   1. Clonar el repositorio y copiar `.env.example` a `.env`, con tu `GEMINI_API_KEY`.
   2. Backend: `cd backend && npm install && npm test`.
   3. AI service: seguir `ai-service/README.md` y ejecutar `pytest`.
   4. Tests E2E: `docker compose up -d --build keycloak-db keycloak mongodb redis ai-service` y luego `cd backend && npm run test:e2e`.
-  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 10"*.
+  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 11"*.
