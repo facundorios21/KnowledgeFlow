@@ -7,6 +7,7 @@ paid for) is in plain sight.
 import json
 import logging
 import time
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -27,6 +28,20 @@ _MAX_OUTPUT_TOKENS = 8192
 # A 503 is a brief overload that usually lets the next call through. It is not charged.
 _OVERLOADED = 503
 _RETRY_DELAY_SECONDS = 1.0
+
+
+@dataclass(frozen=True)
+class FunctionCall:
+    id: str
+    name: str
+    args: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class FunctionTurn:
+    calls: list[FunctionCall]
+    parts: list[dict[str, Any]]
+    """What Gemini sent, untouched: the next request must include it."""
 
 
 class GeminiClient:
@@ -72,6 +87,47 @@ class GeminiClient:
                 "maxOutputTokens": _MAX_OUTPUT_TOKENS,
             },
         }
+        parts = self._generate(body)
+        text = "".join(part.get("text", "") for part in parts if not part.get("thought"))
+        try:
+            return json.loads(text)
+        except ValueError as exc:
+            raise AiUnavailableError("Gemini returned an invalid response") from exc
+
+    def call_functions(
+        self,
+        *,
+        system: str,
+        contents: list[dict[str, Any]],
+        functions: list[dict[str, Any]],
+        allowed: list[str] | None = None,
+    ) -> FunctionTurn:
+        """Makes the model call one or more functions, never answer with plain text."""
+        config: dict[str, Any] = {"mode": "ANY"}
+        if allowed:
+            config["allowedFunctionNames"] = allowed
+        parts = self._generate(
+            {
+                "systemInstruction": {"parts": [{"text": system}]},
+                "contents": contents,
+                "tools": [{"functionDeclarations": functions}],
+                "toolConfig": {"functionCallingConfig": config},
+                "generationConfig": {"maxOutputTokens": _MAX_OUTPUT_TOKENS},
+            }
+        )
+        try:
+            calls = [
+                FunctionCall(id=call["id"], name=call["name"], args=call.get("args") or {})
+                for part in parts
+                if (call := part.get("functionCall"))
+            ]
+        except KeyError as exc:
+            raise AiUnavailableError("Gemini returned an invalid response") from exc
+        if not calls:
+            raise AiUnavailableError("Gemini did not call any function")
+        return FunctionTurn(calls=calls, parts=parts)
+
+    def _generate(self, body: dict[str, Any]) -> list[dict[str, Any]]:
         payload = self._post(self._chat_model, "generateContent", body)
 
         candidates = payload.get("candidates") or []
@@ -83,12 +139,8 @@ class GeminiClient:
         if reason != "STOP":
             raise AiUnavailableError(f"Gemini did not finish the answer ({reason})")
 
-        parts = candidates[0].get("content", {}).get("parts", [])
-        text = "".join(part.get("text", "") for part in parts if not part.get("thought"))
-        try:
-            return json.loads(text)
-        except ValueError as exc:
-            raise AiUnavailableError("Gemini returned an invalid response") from exc
+        parts: list[dict[str, Any]] = candidates[0].get("content", {}).get("parts", [])
+        return parts
 
     def _post(self, model: str, method: str, body: dict[str, Any]) -> dict[str, Any]:
         if not self._api_key:

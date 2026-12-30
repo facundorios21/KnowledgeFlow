@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
@@ -6,6 +7,8 @@ from app.core.config import Settings, get_settings
 from app.core.errors import TextTooLongError
 from app.gemini.client import GeminiClient
 from app.models.ai import (
+    AgentStepRequest,
+    AgentStepResponse,
     ChatRequest,
     ChatResponse,
     EmbeddingsRequest,
@@ -15,6 +18,7 @@ from app.models.ai import (
     SummarizeRequest,
     SummarizeResponse,
 )
+from app.rag.agent import run_agent_step
 from app.rag.answering import answer_question
 from app.rag.embeddings import format_for_embedding
 from app.rag.rewriting import rewrite_question
@@ -51,6 +55,11 @@ def chat(body: ChatRequest, gemini: Gemini) -> ChatResponse:
 def rewrite(body: RewriteQuestionRequest, gemini: Gemini) -> RewriteQuestionResponse:
     question = rewrite_question(gemini, body.question, body.history)
     return RewriteQuestionResponse(question=question)
+
+
+@router.post("/agent/step")
+def agent_step(body: AgentStepRequest, gemini: Gemini) -> AgentStepResponse:
+    return run_agent_step(gemini, body, datetime.now(UTC).date())
 
 
 @router.post("/summarize")
