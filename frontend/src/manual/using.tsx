@@ -202,6 +202,11 @@ export function UsingAdmin() {
           7 días.
         </li>
         <li>
+          <strong>Actividad de los últimos 7 días.</strong> Cuántas veces se usó cada parte, cuántas
+          fallaron, cuánto tardaron y cuánto se consumió de la inteligencia artificial. Son totales: no
+          dicen quién hizo cada cosa ni qué preguntó.
+        </li>
+        <li>
           <strong>Usuarios.</strong> El nombre, el correo y el rol de cada persona, y cuántos documentos
           subió. Al tocar un nombre se ven solo los suyos.
         </li>

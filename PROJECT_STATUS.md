@@ -6,8 +6,8 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## Estado General
 
-* **Fase Actual:** `FASE 16 — Observability`
-* **Progreso Global:** 17 / 18 fases implementadas (Fases 0 a 16).
+* **Fase Actual:** `FASE 17 — Finalization`
+* **Progreso Global:** 18 / 18 fases implementadas (Fases 0 a 17).
 * **Fecha de Última Actualización:** 2026-12-30
 
 ---
@@ -171,11 +171,17 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 - [x] **Privacidad:** Las métricas no dicen quién ni sobre qué. Los logs dejaron de incluir emails, nombres de archivo y textos buscados.
 - [x] **Testing:** 122 tests en `ai-service`, 160 unitarios y 51 E2E en `backend`, 20 en `frontend`. Los tokens se comprobaron con Gemini real.
 
+### FASE 17 — Finalization (Implementada)
+- [x] **Documentación:** README nuevo con arquitectura, IA, decisiones y limitaciones, y guías de la API (`docs/api.md`) y de seguridad (`docs/seguridad.md`).
+- [x] **Datos de demostración (`demo/`):** Tres documentos ficticios, un script para cargarlos y preguntas para probar. Las respuestas se comprobaron con Gemini real.
+- [x] **Revisión final:** Lint, tipos y todos los tests, enlaces de la documentación, claves en el historial de Git, vulnerabilidades de las dependencias y pruebas de órdenes escondidas con Gemini real.
+- [x] **Correcciones:** El README describía una caché, un bloque de contexto y carpetas que no existían, y `.env.example` tenía una clave de MongoDB que nadie usaba.
+
 ---
 
-## 2. Funcionalidades Pendientes (Próximas Fases)
+## 2. Funcionalidades Pendientes
 
-- [ ] **FASE 17 — Finalization:** Auditoría final, datos de prueba y release.
+El plan está completo. Lo que se puede hacer después está en "Próximos pasos posibles" del `README.md`.
 
 ---
 
@@ -236,13 +242,12 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ---
 
-## 5. Próximo Paso Inmediato (Punto de Continuación para Agentes)
+## 5. Cómo continuar
 
-* **Siguiente Fase a Implementar:** **`FASE 17 — Finalization`** (definida en `plan.md`).
-* **Alcance de la Fase 17:** documentación, diagrama de arquitectura, datos de demostración y revisión final.
+* **Antes de abrir la aplicación al público:** actualizar Keycloak, configurar el correo y probar la instalación en un servidor con dominio propio.
 * **Cómo retomar en otra máquina:**
   1. Clonar el repositorio y copiar `.env.example` a `.env`, con tu `GEMINI_API_KEY`.
   2. Backend: `cd backend && npm install && npm test`.
   3. AI service: seguir `ai-service/README.md` y ejecutar `pytest`.
   4. Tests E2E: `docker compose up -d --build keycloak-db keycloak mongodb redis ai-service` y luego `cd backend && npm run test:e2e`.
-  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 17"*.
+  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y proponé cómo seguir con los próximos pasos del `README.md`"*.

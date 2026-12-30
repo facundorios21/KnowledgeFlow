@@ -1,198 +1,204 @@
 # KnowledgeFlow
 
-> Plataforma empresarial de gestión inteligente de conocimiento con arquitectura desacoplada, RAG semántico y agentes autónomos.
+Una aplicación para preguntarles a tus documentos. Subís archivos PDF, DOCX o TXT, preguntás en lenguaje común y recibís una respuesta que muestra de qué fragmento salió. Si los documentos no contienen la respuesta, lo dice.
 
----
+Es un proyecto de portfolio, pensado como un sistema de producción a pequeña escala: identidad con Keycloak, procesamiento en segundo plano, búsqueda semántica, un agente con herramientas, tests, CI y una instalación con HTTPS y copias de seguridad.
 
-## 1. Problema y Solución
+- [Probarla en cinco minutos](#probarla-en-cinco-minutos)
+- [Arquitectura](#arquitectura)
+- [Cómo funciona la IA](#cómo-funciona-la-ia)
+- [API](docs/api.md)
+- [Seguridad](docs/seguridad.md)
+- [Instalación en un servidor](infrastructure/production/README.md)
+- [Estado del proyecto y todas las decisiones](PROJECT_STATUS.md)
 
-Las organizaciones acumulan grandes volúmenes de documentos internos (manuales, reglamentos, normativas técnicas, políticas corporativas) dispersos en múltiples formatos. Encontrar respuestas precisas y corroborables consume tiempo y genera errores operativos.
+## El problema
 
-**KnowledgeFlow** resuelve este desafío mediante:
-* **Autenticación e Identidad Centralizada:** OpenID Connect (OIDC) mediante **Keycloak** con flujo PKCE y validación de tokens JWT basada en JWKS.
-* **Procesamiento Asíncrono Resiliente:** Pipeline desacoplado con **Redis** y **BullMQ** para extracción de texto, fragmentación (chunking) y generación de embeddings.
-* **Motor de IA Especializado:** Microservicio interno en **FastAPI** que interactúa con **Google Gemini** para generación de embeddings, búsqueda semántica y recuperación aumentada por generación (RAG).
-* **Agentes con Tool Calling:** Capacidad de razonar y consultar herramientas internas estructuradas sin acceso arbitrario al sistema.
-* **Trazabilidad y Citaciones:** Respuestas acompañadas de fragmentos de origen (`sources`) y delimitación defensiva contra inyección de instrucciones (*prompt injection*).
+En una organización, la información está repartida en manuales, reglamentos y políticas. Encontrar un dato lleva tiempo, y un asistente de IA común puede inventarlo. KnowledgeFlow responde solo con el contenido de los documentos a los que la persona tiene acceso, y cita los fragmentos usados para que se puedan comprobar.
 
----
+## Probarla en cinco minutos
 
-## 2. Arquitectura General
+Hace falta Docker con Compose v2 y una clave de Gemini, que se crea en [Google AI Studio](https://aistudio.google.com/apikey).
+
+```bash
+cp .env.example .env          # y completar GEMINI_API_KEY
+docker compose up -d --build
+```
+
+La primera vez tarda unos minutos. Después:
+
+1. Abrir <http://localhost:5173> e ingresar con `standard_user` y `User123!`, o crear una cuenta.
+2. Cargar los documentos de demostración con `node demo/cargar.mjs` (Node 20 o superior), o subir archivos propios. [`demo/`](demo/README.md) también propone preguntas.
+3. Preguntar en el chat.
+
+`admin_user`, con la clave `Admin123!`, ve además Administración. Los dos son usuarios de ejemplo y solo existen en el entorno de desarrollo.
+
+Los datos quedan en volúmenes de Docker y sobreviven a `docker compose down`. `docker compose down -v` los borra.
+
+| Servicio | Dirección |
+| :--- | :--- |
+| Aplicación | <http://localhost:5173> |
+| API y su documentación interactiva | <http://localhost:3000/api/docs> |
+| Keycloak | <http://localhost:8080> |
+| Servicio de IA | <http://localhost:8000> |
+| MongoDB y Redis | `localhost:27017` y `localhost:6379` |
+
+Los puertos solo se abren en la misma máquina.
+
+## Arquitectura
 
 ```mermaid
-flowchart TD
-    subgraph Client["Frontend Layer"]
-        UI["React SPA\n(Vite + TypeScript)"]
-    end
+flowchart LR
+    UI["Interfaz web<br/>React"]
+    KC["Keycloak<br/>identidad"]
+    PG[("PostgreSQL")]
+    API["Backend<br/>NestJS"]
+    W["Worker<br/>en el mismo proceso"]
+    R[("Redis<br/>cola y límites")]
+    M[("MongoDB<br/>datos y vectores")]
+    F[("Archivos<br/>volumen")]
+    AI["Servicio de IA<br/>FastAPI"]
+    G["API de Gemini"]
 
-    subgraph Identity["Identity Provider"]
-        KC["Keycloak 24+\n(Realm: KnowledgeFlow)"]
-        KC_DB[("PostgreSQL\n(keycloak-db)")]
-        KC --- KC_DB
-    end
-
-    subgraph Backend["Core Backend"]
-        Nest["NestJS API (TypeScript)\n- OIDC Auth Guard (JWKS)\n- Documents & Users Module\n- BullMQ Producer\n- WebSockets Gateway"]
-    end
-
-    subgraph MessagingStorage["Persistence & Queues"]
-        Mongo[("MongoDB 7+\n(Data & Vectors)")]
-        Redis[("Redis 7+\n(Queues & Cache)")]
-    end
-
-    subgraph AIService["AI & Worker Layer"]
-        Worker["NestJS BullMQ Worker"]
-        FastAPI["Python FastAPI Service\n(RAG / Embeddings / Agent)"]
-        Gemini["Google Gemini API"]
-    end
-
-    UI -->|"1. Auth Code + PKCE"| KC
-    KC -->|"2. JWT Access Token"| UI
-    UI -->|"3. Bearer Token API Calls"| Nest
-    Nest -->|"4. JWKS Validation"| KC
-    Nest -->|"5. Metadata & Documents"| Mongo
-    Nest -->|"6. Enqueue Jobs"| Redis
-    Redis -->|"7. Dispatch Job"| Worker
-    Worker -->|"8. Extraction & Embeddings"| FastAPI
-    Nest -->|"9. Chat RAG & Agent Queries"| FastAPI
-    FastAPI -->|"10. LLM Inference"| Gemini
-    Worker -->|"11. Push Realtime Status"| Nest
-    Nest -->|"12. WebSockets Notification"| UI
+    UI -->|"ingreso con PKCE"| KC
+    KC --- PG
+    UI -->|"REST con token"| API
+    API -.->|"avisos por WebSocket"| UI
+    API -->|"claves públicas"| KC
+    API --> M
+    API --> F
+    API -->|"encola"| R
+    R -->|"entrega"| W
+    W --> M
+    W -->|"archivo y textos"| AI
+    API -->|"pregunta y fragmentos"| AI
+    AI --> G
 ```
 
----
+- **La interfaz** solo habla con Keycloak y con el backend.
+- **El backend** decide todo lo que depende de permisos: qué documentos se buscan, qué fragmentos se envían y qué puede hacer el agente.
+- **El servicio de IA** no conoce usuarios ni accede a la base. Recibe texto ya autorizado y es el único que tiene la clave de Gemini.
+- **PostgreSQL** es solo de Keycloak.
 
-## 3. Stack Tecnológico
-
-| Capa | Tecnología | Función |
-| :--- | :--- | :--- |
-| **Frontend** | React 18, TypeScript, Vite, TailwindCSS | Interfaz de usuario interactiva y cliente OIDC |
-| **Backend Principal** | NestJS, TypeScript, Mongoose, Passport-JWT | Lógica de negocio, autorización RBAC, endpoints REST, WebSockets |
-| **Microservicio IA** | Python 3.11+, FastAPI, Pydantic, Gemini API (REST) | Normalización, chunking, embeddings, RAG, tool calling de agentes |
-| **Identidad / IAM** | Keycloak 24+, PostgreSQL 16 | Proveedor OIDC, gestión de usuarios, roles (`ADMIN`, `USER`) |
-| **Persistencia Principal** | MongoDB 7.0 | Documentos, fragmentos vectoriales, historial de conversaciones |
-| **Colas & Cache** | Redis 7.0 Alpine, BullMQ | Orquestación de procesamiento asíncrono y caché |
-| **Contenedores** | Docker, Docker Compose | Orquestación local reproducible |
-| **CI/CD & Calidad** | GitHub Actions, Jest, Pytest, ESLint | Integración continua, testing automatizado y typechecking |
-
----
-
-## 4. Estructura del Repositorio
+| Parte | Tecnologías |
+| :--- | :--- |
+| `frontend/` | React 19, TypeScript, Vite, TanStack Query, keycloak-js, Socket.IO |
+| `backend/` | NestJS 11, TypeScript, Mongoose, BullMQ, Passport JWT, Socket.IO |
+| `ai-service/` | Python 3.11 o superior, FastAPI, Pydantic, pypdf, python-docx |
+| Infraestructura | Keycloak 24, MongoDB 7, Redis 7, PostgreSQL 16, Docker Compose, Caddy en producción |
+| Calidad | Jest, Vitest, Pytest, ESLint, Ruff, mypy, GitHub Actions |
 
 ```text
-KnowledgeFlow/
-├── .github/workflows/         # Automatización CI/CD
-├── backend/                   # Backend principal en NestJS
-│   ├── src/
-│   │   ├── auth/              # Validación OIDC, JWKS, Guards y RBAC
-│   │   ├── users/             # Esquemas de usuario y sincronización de perfiles
-│   │   ├── documents/         # CRUD documental, subida y estados
-│   │   ├── queues/            # Productores y procesadores BullMQ
-│   │   ├── chat/              # Conversaciones y mensajes
-│   │   ├── search/            # Búsqueda tradicional y semántica
-│   │   └── ai/                # Cliente HTTP hacia el microservicio de IA
-│   ├── test/                  # Tests unitarios, integración y E2E
-│   └── Dockerfile
-├── frontend/                  # SPA en React + Vite + TypeScript
-│   ├── src/
-│   │   ├── features/          # Auth, Dashboard, Documents, Chat, Admin
-│   │   ├── services/          # Clientes API REST y WebSockets
-│   │   └── hooks/             # Custom hooks de autenticación y estado
-│   └── Dockerfile
-├── ai-service/                # Microservicio de IA en Python FastAPI
-│   ├── app/
-│   │   ├── api/               # Endpoints (/health, /documents/process, /embeddings, /chat)
-│   │   ├── core/              # Configuración, seguridad interna, errores y logs
-│   │   ├── document_processing/ # Extracción, limpieza y chunking
-│   │   ├── rag/               # Embeddings, respuestas con fuentes y resúmenes
-│   │   ├── gemini/            # Cliente de la API de Gemini
-│   │   └── agents/            # Herramientas (tools) y bucle de decisión del agente
-│   ├── tests/                 # Tests de RAG, extracción e inyección de prompts
-│   └── Dockerfile
-├── infrastructure/            # Configuración de Keycloak y proxies
-├── docker-compose.yml         # Orquestación de todos los contenedores
-├── .env.example               # Plantilla de variables de entorno
-├── PROJECT_STATUS.md          # Registro continuo del estado por fases
-└── plan.md                    # Plan maestro de arquitectura y desarrollo
+backend/          API, permisos, cola, búsqueda, chat y agente
+ai-service/       extracción de texto y llamadas a Gemini
+frontend/         interfaz web y manual de usuario
+infrastructure/   Keycloak (realm y tema) e instalación de producción
+demo/             documentos de ejemplo y script para cargarlos
+docs/             API y seguridad
 ```
 
----
+## Cómo funciona la IA
 
-## 5. Requisitos Previos
+### Al subir un documento
 
-* **Node.js:** `>= 20.x` (desarrollo local backend/frontend)
-* **Docker & Docker Compose:** Docker Engine `24.x+` y Compose `v2.x+` (se recomienda tener Docker Desktop activo)
-* **Google Gemini API Key:** Clave válida de Google AI Studio configurada en variables de entorno
-
----
-
-## 6. Configuración de Variables de Entorno
-
-Copiar la plantilla `.env.example` en la raíz como `.env`:
-
-```bash
-cp .env.example .env
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant B as Backend
+    participant W as Worker
+    participant A as Servicio de IA
+    participant G as Gemini
+    U->>B: archivo
+    B->>B: valida tipo, tamaño y contenido
+    B-->>U: PROCESSING
+    B->>W: trabajo en la cola
+    W->>A: archivo
+    A-->>W: texto limpio, en fragmentos
+    W->>A: textos
+    A->>G: embeddings
+    G-->>A: vectores
+    A-->>W: vectores
+    W->>W: guarda en MongoDB
+    W-->>U: aviso: READY o FAILED
 ```
 
-Configurar como mínimo:
-* `GEMINI_API_KEY`: Tu clave de Google Gemini.
-* `INTERNAL_SERVICE_SECRET`: Secreto aleatorio compartido entre NestJS y FastAPI.
+Un embedding es una lista de números que representa el significado de un texto. Dos textos parecidos tienen números parecidos, aunque no compartan palabras. Si algo falla por un motivo pasajero, el trabajo se reintenta hasta tres veces y sigue desde los fragmentos que ya tenían su vector.
 
----
+### Al preguntar (RAG)
 
-## 7. Ejecución con Docker Compose
+1. Si es una repregunta, como "¿y los de jornada parcial?", Gemini la reescribe para que se entienda sola.
+2. Se calcula su embedding y se buscan los `TOP_K` fragmentos más parecidos, **solo entre los documentos permitidos**.
+3. Gemini responde con esos fragmentos e indica cuáles usó.
+4. Si no cita ningún fragmento real, la respuesta se descarta y se informa que falta información.
 
-Para construir y levantar todos los servicios de infraestructura y aplicaciones:
+### Modo agente
 
-```bash
-docker compose up --build
-```
+Para pedidos que no se resuelven con una sola búsqueda, como comparar dos documentos. Gemini elige entre cuatro herramientas de solo lectura: buscar, listar, leer y resumir. El backend las ejecuta con los permisos del usuario y le devuelve el resultado, hasta `AGENT_MAX_STEPS` rondas. No puede modificar ni borrar nada.
 
-Los archivos subidos se guardan en el volumen `knowledgeflow-backend-uploads` y sobreviven a recrear el contenedor o a un `docker compose down`. `docker compose down -v` borra todos los datos, incluidos esos archivos.
+## Seguridad
 
-Para instalarla en un servidor, con HTTPS y copias de seguridad: [`infrastructure/production`](infrastructure/production/README.md).
+- Ingreso con OpenID Connect y PKCE. Cada pedido se valida con la firma, el emisor, la audiencia y el vencimiento del token.
+- Cada persona ve solo sus documentos. Las conversaciones son privadas también para los administradores.
+- El contenido de los documentos se trata como datos y nunca como instrucciones. Las respuestas sin una fuente real se descartan.
+- Límites por usuario para la API, el uso de IA y las subidas.
 
-### Puertos Expuestos
+Las amenazas consideradas y lo que falta están en [`docs/seguridad.md`](docs/seguridad.md).
 
-En desarrollo solo se pueden abrir desde la misma máquina.
+## Configuración
 
-| Servicio | URL / Puerto | Descripción |
+Todas las variables están explicadas en [`.env.example`](.env.example). Las que más se cambian:
+
+| Variable | Por defecto | Para qué |
 | :--- | :--- | :--- |
-| **Frontend** | `http://localhost:5173` | Aplicación Web (SPA) |
-| **Backend API** | `http://localhost:3000` | API REST NestJS & Swagger en `/api/docs` |
-| **Keycloak IAM** | `http://localhost:8080` | Consola de administración y endpoints OIDC |
-| **AI Service** | `http://localhost:8000` | Microservicio interno de IA |
-| **MongoDB** | `localhost:27017` | Base de datos principal |
-| **Redis** | `localhost:6379` | Gestor de colas BullMQ |
+| `GEMINI_API_KEY` | vacía | Sin ella no se procesan documentos ni se responde |
+| `GEMINI_CHAT_MODEL` | `gemini-3.5-flash-lite` | Modelo que responde |
+| `INTERNAL_SERVICE_SECRET` | valor de desarrollo | Clave entre el backend y el servicio de IA |
+| `TOP_K` | `5` | Fragmentos que se usan para responder |
+| `CHUNK_SIZE` y `CHUNK_OVERLAP` | `500` y `50` | Tamaño y solapamiento de los fragmentos, en caracteres |
+| `MAX_FILE_SIZE_MB` | `15` | Tamaño máximo de un archivo |
+| `RATE_LIMIT_AI_PER_MINUTE` y `RATE_LIMIT_AI_PER_DAY` | `10` y `200` | Usos de IA por usuario |
 
----
+Al cambiar el modelo de embeddings o sus dimensiones hay que volver a procesar los documentos.
 
-## 8. Seguridad y Defensa en IA
+## Desarrollo y tests
 
-* **Aislamiento de Privilegios:** La SPA nunca se comunica con Gemini ni con el servicio de IA de forma directa. Todo requerimiento es autenticado y autorizado por NestJS.
-* **Tratamiento de Documentos como Datos:** Los textos extraídos de documentos se envuelven en bloques de contexto aislados (`<CONTEXT_DATA>`) y se instruye al modelo explícitamente para desestimar cualquier comando presente en ellos (*Indirect Prompt Injection Mitigation*).
-* **Herramientas de Agente Controladas:** Las herramientas del agente tienen esquemas estrictos de entrada/salida (Pydantic / DTOs), validan permisos del usuario autenticado y prohíben comandos de shell, acceso directo a bases de datos o eliminación de registros no supervisada.
-* **Control de Costos:** Se implementan límites de tamaño de archivo, fragmentación configurable con solapamiento controlado y caché de consultas repetitivas en Redis.
+Requiere Node 22 y Python 3.11 o superior. Los detalles están en el README de [`backend`](backend/README.md), [`frontend`](frontend/README.md) y [`ai-service`](ai-service/README.md).
 
----
+| Qué | Comando |
+| :--- | :--- |
+| Backend: unitarios, lint y tipos | `cd backend && npm test && npm run lint && npm run typecheck` |
+| Backend: de punta a punta, con los servicios encendidos | `cd backend && npm run test:e2e` |
+| Interfaz | `cd frontend && npm test && npm run typecheck` |
+| Servicio de IA | `cd ai-service && pytest && ruff check . && mypy` |
+| Comportamiento de Gemini, con una clave real | `cd ai-service && pytest evals` |
 
-## 9. Roadmap de Desarrollo
+GitHub Actions corre todo menos el último en cada pull request. Además construye las imágenes, levanta la instalación de producción desde cero y prueba la copia de seguridad.
 
-- [x] **FASE 0:** Arquitectura, diagnóstico del sistema, docker-compose, configuración y baseline.
-- [x] **FASE 1:** Backend Foundation (NestJS, Mongoose, Swagger, Health Checks).
-- [x] **FASE 2:** Identity & Authentication (Keycloak OIDC, PKCE, JWKS, RBAC).
-- [x] **FASE 3:** Documents Module (CRUD, Uploads, estados).
-- [x] **FASE 4:** Redis + BullMQ (Colas de procesamiento e idempotencia).
-- [x] **FASE 5:** Python AI Microservice (FastAPI foundation, health y seguridad interna).
-- [x] **FASE 6:** Document Processing (Extracción y chunking de PDF, DOCX, TXT).
-- [x] **FASE 7:** Embeddings & Vector Storage.
-- [x] **FASE 8:** Pipeline RAG con citación de fuentes.
-- [x] **FASE 9:** Chat & Conversaciones contextuales (API; la interfaz llega con la Fase 12).
-- [x] **FASE 10:** Agente Autónomo con Tool Calling.
-- [x] **FASE 11:** AI Security & Defensas contra Prompt Injection.
-- [x] **FASE 12:** Frontend en React: inicio, documentos, búsqueda, chat, administración y avisos en vivo.
-- [x] **FASE 13:** Testing Integral (Jest, Pytest, AI evaluations).
-- [x] **FASE 14:** Docker Production Hardening.
-- [x] **FASE 15:** CI/CD con GitHub Actions.
-- [x] **FASE 16:** Observabilidad y métricas de costos de IA.
-- [ ] **FASE 17:** Auditoría final y cierre de release.
+## Decisiones técnicas
+
+| Decisión | Por qué | Qué se resigna |
+| :--- | :--- | :--- |
+| Dos lenguajes: NestJS y Python | Python tiene mejores librerías para extraer texto. El backend conserva los permisos | Un servicio más para operar |
+| Búsqueda exacta en MongoDB, sin base vectorial | Alcanza para miles de fragmentos y evita otro servicio. Está detrás de la interfaz `VectorStore` | El tiempo crece con la cantidad de fragmentos |
+| El backend recupera y Python responde | Los permisos se aplican en un solo lugar | Los fragmentos viajan por la red interna |
+| Bucle propio para el agente, sin framework | Se ve y se controla cada paso, cada permiso y cada límite | Hay que mantenerlo |
+| API de Gemini por HTTP, sin SDK | Son pocas llamadas y queda a la vista qué se envía | Los cambios de la API se siguen a mano |
+| Métricas en MongoDB, sin Prometheus | Alcanza para una sola instalación | No hay alertas ni gráficos históricos |
+
+La lista completa está en [`PROJECT_STATUS.md`](PROJECT_STATUS.md#4-decisiones-técnicas-tomadas).
+
+## Limitaciones
+
+- No lee PDF escaneados: no hay reconocimiento de texto en imágenes.
+- Los avisos en vivo y el procesamiento están pensados para una sola instancia del backend.
+- La recuperación de contraseña necesita un servidor de correo, que no está configurado.
+- Keycloak 24 ya no recibe correcciones de seguridad. **Hay que actualizarlo antes de abrir la aplicación al público.**
+- La instalación de producción se probó completa en una máquina local y en GitHub Actions, no en un servidor con dominio real.
+
+## Próximos pasos posibles
+
+1. Actualizar Keycloak y Mongoose a sus versiones mayores vigentes.
+2. Configurar el correo para recuperar contraseñas y verificar direcciones.
+3. Un índice vectorial (MongoDB Vector Search u otro) cuando haya muchos documentos.
+4. Reconocimiento de texto en documentos escaneados.
+5. Compartir documentos entre usuarios.
