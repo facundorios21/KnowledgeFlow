@@ -9,8 +9,10 @@ import {
 import { DocumentsService } from './documents.service';
 import { DocumentsController } from './documents.controller';
 import { FileValidationService } from './validators/file-validation.service';
-import { STORAGE_PROVIDER } from './storage/storage-provider.interface';
-import { LocalStorageProvider } from './storage/local-storage.provider';
+import { StorageModule } from './storage/storage.module';
+import { DocumentChunksModule } from './chunks/document-chunks.module';
+import { RagService } from './rag/rag.service';
+import { AiModule } from '../ai/ai.module';
 import { CustomLoggerService } from '../common/logger/custom-logger.service';
 import { QueuesModule } from '../queues/queues.module';
 
@@ -21,17 +23,17 @@ import { QueuesModule } from '../queues/queues.module';
     ]),
     ConfigModule,
     QueuesModule,
+    StorageModule,
+    AiModule,
+    DocumentChunksModule,
   ],
   controllers: [DocumentsController],
   providers: [
     DocumentsService,
+    RagService,
     FileValidationService,
-    {
-      provide: STORAGE_PROVIDER,
-      useClass: LocalStorageProvider,
-    },
     CustomLoggerService,
   ],
-  exports: [DocumentsService, MongooseModule],
+  exports: [DocumentsService, RagService, MongooseModule],
 })
 export class DocumentsModule {}

@@ -10,6 +10,9 @@ import {
   DocumentEntity,
   DocumentEntitySchema,
 } from '../documents/schemas/document.schema';
+import { StorageModule } from '../documents/storage/storage.module';
+import { DocumentChunksModule } from '../documents/chunks/document-chunks.module';
+import { AiModule } from '../ai/ai.module';
 import { CustomLoggerService } from '../common/logger/custom-logger.service';
 
 @Module({
@@ -32,6 +35,9 @@ import { CustomLoggerService } from '../common/logger/custom-logger.service';
     MongooseModule.forFeature([
       { name: DocumentEntity.name, schema: DocumentEntitySchema },
     ]),
+    StorageModule,
+    DocumentChunksModule,
+    AiModule,
   ],
   providers: [
     DocumentProcessingProducer,

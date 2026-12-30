@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document as MongooseDocument, Schema as MongooseSchema } from 'mongoose';
+import { Document as MongooseDocument, Schema as MongooseSchema, Types } from 'mongoose';
 import { User } from '../../users/schemas/user.schema';
 
 export type DocumentEntityDocument = DocumentEntity & MongooseDocument;
@@ -37,7 +37,7 @@ export class DocumentEntity {
     required: true,
     index: true,
   })
-  ownerId!: MongooseSchema.Types.ObjectId | string;
+  ownerId!: Types.ObjectId | string;
 
   @Prop({
     type: String,
@@ -52,6 +52,21 @@ export class DocumentEntity {
 
   @Prop({ default: null })
   processingError?: string;
+
+  /** Characters of the extracted text, once processed. */
+  @Prop({ type: Number, default: null })
+  textLength?: number | null;
+
+  /** Only for formats with pages (PDF). */
+  @Prop({ type: Number, default: null })
+  pageCount?: number | null;
+
+  @Prop({ type: Number, default: null })
+  chunkCount?: number | null;
+
+  /** Generated on demand and kept until the document is processed again. */
+  @Prop({ type: String, default: null })
+  summary?: string | null;
 
   createdAt?: Date;
   updatedAt?: Date;

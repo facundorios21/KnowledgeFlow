@@ -6,9 +6,9 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## Estado General
 
-* **Fase Actual:** `FASE 4 — Redis + BullMQ` (Completada)
-* **Progreso Global:** 5 / 18 fases completadas (Fases 0, 1, 2, 3 y 4 finalizadas).
-* **Fecha de Última Actualización:** 2026-11-18
+* **Fase Actual:** `FASE 12 — Frontend` (primera versión, adelantada a pedido; la Fase 10 queda para después)
+* **Progreso Global:** 10 / 18 fases implementadas (Fases 0 a 9).
+* **Fecha de Última Actualización:** 2026-12-30
 
 ---
 
@@ -80,18 +80,58 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 - [x] **Integración con `DocumentsService`:** Despacho automático no bloqueante al subir documentos (`POST /api/v1/documents`) y al solicitar reprocesamiento (`POST /api/v1/documents/:id/process`).
 - [x] **Testing Automatizado:** 8 suites de tests unitarios con **38 tests pasando al 100%** (incluyendo pruebas exhaustivas de deduplicación, backoff, idempotencia y agotamiento de reintentos).
 
+### FASE 5 — Python Service (Completada)
+- [x] **Microservicio FastAPI (`ai-service/`):** Configuración validada con `pydantic-settings`, logs JSON, errores con formato `{code, message}` y `GET /health` público.
+- [x] **Seguridad interna:** Toda ruta salvo `/health` exige `X-Internal-Service-Key`, y se rechaza antes de leer el cuerpo de la request.
+- [x] **Contratos Pydantic:** `POST /documents/process` implementado. `POST /embeddings`, `/chat` y `/summarize` se completaron en las Fases 7 y 8.
+- [x] **Cliente NestJS (`backend/src/ai/`):** `AiService` con timeout, validación de la respuesta y distinción entre fallas temporales y permanentes.
+- [x] **Corrección de la cola:** Se agregó `ioredis`. BullMQ 6 lo necesita y, sin él, el worker entraba en un bucle de errores al arrancar.
+
+### FASE 6 — Document Processing (Completada)
+- [x] **Extracción:** PDF por página (`pypdf`), TXT con detección de codificación y DOCX con tablas, controles de contenido y cambios registrados (`python-docx`).
+- [x] **Limpieza y chunking:** Normalización del texto y corte configurable en párrafo, línea, oración o palabra, con solapamiento.
+- [x] **Persistencia:** Colección `document_chunks` con posición y página de cada fragmento. El documento guarda `textLength`, `pageCount` y `chunkCount`.
+- [x] **Errores:** Un archivo corrupto, protegido con contraseña o sin texto pasa a `FAILED` con su motivo, sin reintentos. Si el servicio está caído, se reintenta 3 veces.
+- [x] **Testing:** 75 tests en `ai-service` y 59 unitarios en `backend`, más tests E2E de extracción.
+
+### FASE 7 — Embeddings (Implementada)
+- [x] **Gemini:** Cliente HTTP propio en `ai-service/app/gemini/`, con errores temporales y permanentes diferenciados. Ni la clave ni los contenidos aparecen en los logs.
+- [x] **Indexado:** El worker genera los embeddings antes de pasar a `READY`. Reutiliza los de los chunks que no cambiaron, así un reintento sigue desde el último lote guardado.
+- [x] **`VectorStore`:** Interfaz con una implementación de búsqueda exacta sobre MongoDB (`ExactVectorStore`).
+- [x] **Búsqueda semántica:** `POST /api/v1/documents/search`, limitada a los documentos que el usuario puede leer.
+
+### FASE 8 — RAG (Implementada)
+- [x] **Preguntas:** `POST /documents/:id/ask` responde solo con el contenido del documento y devuelve los fragmentos usados como fuentes.
+- [x] **Falta de información:** Si el documento no tiene la respuesta, o el modelo no cita ninguna fuente real, devuelve `answered: false`.
+- [x] **Resúmenes:** `POST /documents/:id/summarize` genera el resumen una vez y lo guarda hasta que se reprocesa el documento.
+- [x] **Prompt injection:** Instrucciones, pregunta y documentos viajan separados. Faltan las demás defensas de la Fase 11.
+- [x] **Testing:** 103 tests en `ai-service` y 92 unitarios en `backend`. Probado además contra Gemini real: respuesta con fuente, pregunta sin respuesta, texto malicioso y resumen.
+- [x] **E2E:** Ejecutados con Docker el 2026-12-30.
+
+### FASE 9 — Chat (API implementada)
+- [x] **Conversaciones y mensajes:** Colecciones `conversations` y `messages`. Cada respuesta guarda los fragmentos que usó como fuentes.
+- [x] **`POST /chat`:** Crea o continúa una conversación, sobre todos los documentos `READY` del usuario o solo los elegidos.
+- [x] **Historial contextual:** Una repregunta ("¿y los de jornada parcial?") se reescribe como pregunta completa antes de buscar.
+- [x] **Gestión:** `GET /conversations`, `GET`, `PATCH` y `DELETE /conversations/:id`, y `GET /conversations/:id/messages` paginado hacia atrás.
+- [x] **Docker:** El backend no podía guardar archivos dentro del contenedor. Ahora usa un volumen propio.
+- [x] **Testing:** 111 tests en `ai-service`, 103 unitarios y 21 E2E en `backend`. Probado además con todo en contenedores y Gemini real.
+- [x] **Interfaz:** Incluida en la primera versión del frontend.
+
+### FASE 12 — Frontend (Primera versión)
+- [x] **Ingreso y registro:** Delegados a Keycloak con Authorization Code + PKCE. Los tokens solo viven en memoria.
+- [x] **Documentos:** Subida múltiple, búsqueda, filtro, estado actualizado, resumen, edición, reprocesamiento y borrado.
+- [x] **Chat:** Conversaciones, historial, elección de documentos, fuentes y aviso cuando falta información.
+- [x] **Docker:** `docker compose up --build` levanta los siete servicios.
+- [x] **Testing:** 5 tests con Vitest y recorrido completo en el navegador, con Keycloak y Gemini reales.
+- [ ] **Pendiente:** Panel de inicio, búsqueda por significado, administración y WebSockets.
+
 ---
 
 ## 2. Funcionalidades Pendientes (Próximas Fases)
 
-- [ ] **FASE 5 — Python Service:** Microservicio FastAPI interno para tareas de IA y testing con pytest.
-- [ ] **FASE 6 — Document Processing:** Extracción y chunking semántico de PDF, TXT y DOCX.
-- [ ] **FASE 7 — Embeddings:** Generación de vectores con Google Gemini API y persistencia vectorial.
-- [ ] **FASE 8 — RAG:** Pipeline de recuperación aumentada por generación con citas y detección de falta de información.
-- [ ] **FASE 9 — Chat:** Sistema de conversaciones e historial contextual.
 - [ ] **FASE 10 — Agent:** Agente autónomo con llamadas a herramientas (Tool Calling).
 - [ ] **FASE 11 — AI Security:** Protección contra prompt injection, filtración de datos y rate limiting de IA.
-- [ ] **FASE 12 — Frontend:** SPA en React (Vite + TS) para gestión documental y chat con fuentes.
+- [ ] **FASE 12 — Frontend:** Panel de inicio, búsqueda por significado, administración y WebSockets.
 - [ ] **FASE 13 — Testing:** Cobertura exhaustiva (unit, integration, e2e, AI evaluation).
 - [ ] **FASE 14 — Docker & Production Hardening:** Optimización de imágenes de producción y redes.
 - [ ] **FASE 15 — CI/CD:** GitHub Actions workflows para linting, typecheck, testing y docker builds.
@@ -120,21 +160,40 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 * **D-007 (Guards Globales por Defecto con `@Public()`):** Todos los endpoints de NestJS están protegidos por `JwtAuthGuard` y `RolesGuard` a nivel global en `AppModule`, excepto las rutas decoradas explícitamente con `@Public()` (`/health`, `/api/docs`).
 * **D-008 (Sincronización Transparente de Identidad):** MongoDB no almacena contraseñas; `UsersService.findOrCreateFromKeycloak` sincroniza el perfil local (`keycloakUserId`, `email`, `name`, `role`) al validar el JWT.
 * **D-009 (Abstracción `StorageProvider` y Validación de Magic Bytes):** El almacenamiento físico se abstrae tras `STORAGE_PROVIDER` (`LocalStorageProvider` en `./uploads/documents/` con UUIDs) y `FileValidationService` inspecciona cabeceras binarias reales (`%PDF-`, `PK\x03\x04`, ausencia de bytes nulos y bloqueo de ejecutables `MZ`/`ELF`).
-* **D-010 (Idempotencia y Deduplicación en BullMQ):** `DocumentProcessingProducer` asigna `jobId: doc-process-${documentId}` evitando duplicados activos/en espera y configurando 3 intentos con backoff exponencial (2000ms). `DocumentProcessingProcessor` verifica estado previo en MongoDB antes de procesar y marca `FAILED` con `processingError` solo tras agotar los reintentos.
+* **D-010 (Idempotencia y Deduplicación en BullMQ):** `DocumentProcessingProducer` asigna `jobId: doc-process-${documentId}` evitando duplicados activos/en espera y configurando 3 intentos con backoff exponencial (2000ms). `DocumentProcessingProcessor` verifica estado previo en MongoDB antes de procesar y marca `FAILED` con `processingError` solo tras agotar los reintentos o ante un error permanente.
+* **D-011 (Archivo por HTTP):** NestJS envía el archivo a `ai-service` como `multipart/form-data` en lugar de compartir un volumen. Python no accede al storage ni a MongoDB, y cambiar `StorageProvider` no lo afecta.
+* **D-012 (Chunks en caracteres):** `CHUNK_SIZE` y `CHUNK_OVERLAP` se miden en caracteres: es determinístico y no depende del tokenizador de Gemini. Conviene revisar el valor de 500 al medir la recuperación en la Fase 8.
+* **D-013 (Chunks sin campo `embedding`):** La Fase 7 lo agrega junto con el `VectorStore`. No se guarda el texto completo aparte: cada chunk tiene su posición y así se evita el límite de 16 MB por documento de MongoDB.
+* **D-014 (Alcance de `READY`):** Significa "texto extraído, fragmentado y con embeddings".
+* **D-015 (REST en vez de SDK de Gemini):** Se usan solo dos llamadas, y así queda a la vista qué se envía a Gemini.
+* **D-016 (`gemini-3.5-flash-lite` por defecto):** En la prueba del 2026-12-29, `gemini-3.8-flash` y `gemini-3.6-flash` devolvieron 503 o superaron los 30 s en casi todas las consultas. Se cambia con `GEMINI_CHAT_MODEL`.
+* **D-017 (Vectores marcados con su modelo):** Cada chunk guarda `embeddingModel` y la búsqueda solo compara vectores del mismo modelo. Los chunks de un modelo anterior no se mezclan: `ask` responde `409` y pide reprocesar.
+* **D-018 (NestJS recupera, Python responde):** La búsqueda vectorial corre en NestJS, que tiene la base y los permisos. Python solo recibe los fragmentos autorizados.
+* **D-019 (El historial no es una fuente):** Las conversaciones previas solo se usan para reescribir la pregunta. La respuesta sale únicamente de los fragmentos recuperados. Cuesta una llamada más a Gemini por repregunta.
+* **D-020 (Se guarda al final):** Pregunta y respuesta se guardan juntas cuando Gemini contesta. Si falla, no queda nada a medias y se puede reenviar el mensaje.
+* **D-021 (Conversaciones privadas):** Ni un administrador puede abrir las de otro usuario: recibe `404`.
+* **D-022 (Un reintento ante 503):** Gemini devuelve 503 aislados por sobrecarga. `ai-service` reintenta una vez, tras un segundo.
+
+### Limitaciones conocidas
+
+* Los PDF escaneados no tienen texto y pasan a `FAILED`: no hay OCR.
+* `ExactVectorStore` compara la pregunta con todos los fragmentos permitidos: el tiempo crece con la cantidad de documentos.
+* Un documento largo puede agotar la cuota gratuita de Gemini y quedar en `FAILED`. Al reprocesarlo sigue desde donde quedó.
+* Al borrar un documento, las conversaciones conservan los fragmentos citados. Se eliminan al borrar la conversación.
+* Las pantallas de ingreso de Keycloak están en inglés.
+* No hay rate limiting propio sobre los endpoints de IA (Fase 11).
+* De los DOCX no se leen encabezados, pies de página ni notas al pie.
+* Los documentos que quedaron en `READY` antes de la Fase 7 no tienen embeddings: hay que reprocesarlos con `POST /documents/:id/process`.
 
 ---
 
 ## 5. Próximo Paso Inmediato (Punto de Continuación para Agentes)
 
-* **Siguiente Fase a Implementar:** **`FASE 5 — Python Service`** (definida en `plan.md`, secciones 6, 12 y 49).
-* **Alcance de la Fase 5:**
-  1. Inicializar el microservicio FastAPI dentro de `ai-service/` (`app/main.py`, `app/core/config.py`, `app/core/security.py`, `app/api/`, `app/models/`).
-  2. Configurar validación de secreto interno service-to-service (`X-Internal-Service-Key` validado contra `INTERNAL_SERVICE_SECRET`).
-  3. Implementar `GET /health` y los contratos Pydantic iniciales (`POST /documents/process`, `POST /embeddings`, `POST /chat`, `POST /summarize`).
-  4. Crear el módulo cliente HTTP en NestJS (`backend/src/ai/`) para comunicarse con `ai-service` enviando el secreto interno y vincularlo con `DocumentProcessingProcessor`.
-  5. Crear tests automatizados con `pytest` en `ai-service/tests/` y tests unitarios en NestJS (`backend/src/ai/`).
+* **Siguiente Fase a Implementar:** **`FASE 10 — Agent`** (definida en `plan.md`, secciones 20 a 22 y 49).
+* **Alcance de la Fase 10:** agente con herramientas (`search_documents`, `get_document`, `summarize_document`), con verificación de permisos en cada una.
 * **Cómo retomar en otra máquina:**
-  1. Clonar el repositorio y copiar `.env.example` a `.env`.
-  2. Ejecutar `cd backend && npm install && npm test` (verifica las 8 suites / 38 tests unitarios de las Fases 1–4).
-  3. Levantar infraestructura si se desean correr los tests E2E: `docker compose up -d keycloak-db keycloak mongodb redis` y luego `npm run test:e2e`.
-  4. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 5"*.
+  1. Clonar el repositorio y copiar `.env.example` a `.env`, con tu `GEMINI_API_KEY`.
+  2. Backend: `cd backend && npm install && npm test`.
+  3. AI service: seguir `ai-service/README.md` y ejecutar `pytest`.
+  4. Tests E2E: `docker compose up -d --build keycloak-db keycloak mongodb redis ai-service` y luego `cd backend && npm run test:e2e`.
+  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 10"*.

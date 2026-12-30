@@ -25,6 +25,8 @@ export const environmentValidationSchema = Joi.object({
   KEYCLOAK_ISSUER_URL: Joi.string()
     .uri()
     .default('http://localhost:8080/realms/KnowledgeFlow'),
+  // Expected `aud` claim. Falls back to KEYCLOAK_CLIENT_ID_BACKEND when omitted.
+  KEYCLOAK_AUDIENCE: Joi.string().optional(),
   KEYCLOAK_JWKS_URI: Joi.string()
     .uri()
     .default('http://localhost:8080/realms/KnowledgeFlow/protocol/openid-connect/certs'),
@@ -34,11 +36,12 @@ export const environmentValidationSchema = Joi.object({
   INTERNAL_SERVICE_SECRET: Joi.string()
     .min(16)
     .default('change_this_internal_shared_secret_for_dev_mode'),
-  GEMINI_API_KEY: Joi.string().allow('').optional(),
+  AI_SERVICE_TIMEOUT_MS: Joi.number().integer().positive().default(120000),
 
   // Processing defaults
   MAX_FILE_SIZE_MB: Joi.number().default(15),
   CHUNK_SIZE: Joi.number().default(500),
   CHUNK_OVERLAP: Joi.number().default(50),
-  TOP_K: Joi.number().default(5),
+  TOP_K: Joi.number().integer().min(1).max(50).default(5),
+  CHAT_HISTORY_MESSAGES: Joi.number().integer().min(0).max(50).default(6),
 });

@@ -68,7 +68,7 @@ flowchart TD
 | :--- | :--- | :--- |
 | **Frontend** | React 18, TypeScript, Vite, TailwindCSS | Interfaz de usuario interactiva y cliente OIDC |
 | **Backend Principal** | NestJS, TypeScript, Mongoose, Passport-JWT | Lógica de negocio, autorización RBAC, endpoints REST, WebSockets |
-| **Microservicio IA** | Python 3.11+, FastAPI, Pydantic, Google GenAI SDK | Normalización, chunking, embeddings, RAG, tool calling de agentes |
+| **Microservicio IA** | Python 3.11+, FastAPI, Pydantic, Gemini API (REST) | Normalización, chunking, embeddings, RAG, tool calling de agentes |
 | **Identidad / IAM** | Keycloak 24+, PostgreSQL 16 | Proveedor OIDC, gestión de usuarios, roles (`ADMIN`, `USER`) |
 | **Persistencia Principal** | MongoDB 7.0 | Documentos, fragmentos vectoriales, historial de conversaciones |
 | **Colas & Cache** | Redis 7.0 Alpine, BullMQ | Orquestación de procesamiento asíncrono y caché |
@@ -102,9 +102,11 @@ KnowledgeFlow/
 ├── ai-service/                # Microservicio de IA en Python FastAPI
 │   ├── app/
 │   │   ├── api/               # Endpoints (/health, /documents/process, /embeddings, /chat)
-│   │   ├── rag/               # Pipeline RAG y construcción de contexto defensivo
-│   │   ├── agents/            # Herramientas (tools) y bucle de decisión del agente
-│   │   └── embeddings/        # Generación de vectores con Google Gemini
+│   │   ├── core/              # Configuración, seguridad interna, errores y logs
+│   │   ├── document_processing/ # Extracción, limpieza y chunking
+│   │   ├── rag/               # Embeddings, respuestas con fuentes y resúmenes
+│   │   ├── gemini/            # Cliente de la API de Gemini
+│   │   └── agents/            # Herramientas (tools) y bucle de decisión del agente
 │   ├── tests/                 # Tests de RAG, extracción e inyección de prompts
 │   └── Dockerfile
 ├── infrastructure/            # Configuración de Keycloak y proxies
@@ -140,13 +142,11 @@ Configurar como mínimo:
 
 ## 7. Ejecución con Docker Compose
 
-Para construir y levantar la infraestructura (Keycloak, PostgreSQL, MongoDB, Redis) y el backend:
+Para construir y levantar todos los servicios de infraestructura y aplicaciones:
 
 ```bash
 docker compose up --build
 ```
-
-`ai-service` (Fase 5) y `frontend` (Fase 12) todavía no tienen Dockerfile, así que están detrás de los perfiles `ai` y `frontend` de Compose y no se levantan por defecto. Al implementar cada uno, hay que quitar su línea `profiles` de `docker-compose.yml`.
 
 Los archivos subidos se guardan en el volumen `knowledgeflow-backend-uploads` y sobreviven a recrear el contenedor o a un `docker compose down`. `docker compose down -v` borra todos los datos, incluidos esos archivos.
 
@@ -154,10 +154,10 @@ Los archivos subidos se guardan en el volumen `knowledgeflow-backend-uploads` y 
 
 | Servicio | URL / Puerto | Descripción |
 | :--- | :--- | :--- |
-| **Frontend** | `http://localhost:5173` | Aplicación Web (SPA). Pendiente, Fase 12 |
+| **Frontend** | `http://localhost:5173` | Aplicación Web (SPA) |
 | **Backend API** | `http://localhost:3000` | API REST NestJS & Swagger en `/api/docs` |
 | **Keycloak IAM** | `http://localhost:8080` | Consola de administración y endpoints OIDC |
-| **AI Service** | `http://localhost:8000` | Microservicio interno de IA. Pendiente, Fase 5 |
+| **AI Service** | `http://localhost:8000` | Microservicio interno de IA |
 | **MongoDB** | `localhost:27017` | Base de datos principal |
 | **Redis** | `localhost:6379` | Gestor de colas BullMQ |
 
@@ -179,14 +179,14 @@ Los archivos subidos se guardan en el volumen `knowledgeflow-backend-uploads` y 
 - [x] **FASE 2:** Identity & Authentication (Keycloak OIDC, PKCE, JWKS, RBAC).
 - [x] **FASE 3:** Documents Module (CRUD, Uploads, estados).
 - [x] **FASE 4:** Redis + BullMQ (Colas de procesamiento e idempotencia).
-- [ ] **FASE 5:** Python AI Microservice (FastAPI foundation, health y seguridad interna).
-- [ ] **FASE 6:** Document Processing (Extracción y chunking de PDF, DOCX, TXT).
-- [ ] **FASE 7:** Embeddings & Vector Storage.
-- [ ] **FASE 8:** Pipeline RAG con citación de fuentes.
-- [ ] **FASE 9:** Chat & Conversaciones contextuales.
+- [x] **FASE 5:** Python AI Microservice (FastAPI foundation, health y seguridad interna).
+- [x] **FASE 6:** Document Processing (Extracción y chunking de PDF, DOCX, TXT).
+- [x] **FASE 7:** Embeddings & Vector Storage.
+- [x] **FASE 8:** Pipeline RAG con citación de fuentes.
+- [x] **FASE 9:** Chat & Conversaciones contextuales (API; la interfaz llega con la Fase 12).
 - [ ] **FASE 10:** Agente Autónomo con Tool Calling.
 - [ ] **FASE 11:** AI Security & Defensas contra Prompt Injection.
-- [ ] **FASE 12:** Frontend en React (Dashboard, Gestor documental, Chat).
+- [ ] **FASE 12:** Frontend en React. Primera versión lista: ingreso, documentos y chat. Faltan panel de inicio, administración y WebSockets.
 - [ ] **FASE 13:** Testing Integral (Jest, Pytest, AI evaluations).
 - [ ] **FASE 14:** Docker Production Hardening.
 - [ ] **FASE 15:** CI/CD con GitHub Actions.

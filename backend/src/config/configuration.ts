@@ -16,17 +16,24 @@ export default () => ({
     backendClientId: process.env.KEYCLOAK_CLIENT_ID_BACKEND || 'knowledgeflow-backend',
     frontendClientId: process.env.KEYCLOAK_CLIENT_ID_FRONTEND || 'knowledgeflow-frontend',
     issuerUrl: process.env.KEYCLOAK_ISSUER_URL || 'http://localhost:8080/realms/KnowledgeFlow',
+    audience:
+      process.env.KEYCLOAK_AUDIENCE ||
+      process.env.KEYCLOAK_CLIENT_ID_BACKEND ||
+      'knowledgeflow-backend',
     jwksUri: process.env.KEYCLOAK_JWKS_URI || 'http://localhost:8080/realms/KnowledgeFlow/protocol/openid-connect/certs',
   },
   aiService: {
     url: process.env.AI_SERVICE_URL || 'http://localhost:8000',
     internalSecret: process.env.INTERNAL_SERVICE_SECRET || 'change_this_internal_shared_secret_for_dev_mode',
-    geminiApiKey: process.env.GEMINI_API_KEY || '',
+    timeoutMs: parseInt(process.env.AI_SERVICE_TIMEOUT_MS || '120000', 10),
   },
   processing: {
     maxFileSizeMb: parseInt(process.env.MAX_FILE_SIZE_MB || '15', 10),
     chunkSize: parseInt(process.env.CHUNK_SIZE || '500', 10),
     chunkOverlap: parseInt(process.env.CHUNK_OVERLAP || '50', 10),
     topK: parseInt(process.env.TOP_K || '5', 10),
+  },
+  chat: {
+    historyMessages: parseInt(process.env.CHAT_HISTORY_MESSAGES || '6', 10),
   },
 });
