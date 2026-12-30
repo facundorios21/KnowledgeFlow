@@ -20,6 +20,7 @@ import {
 } from '../../documents/storage/storage-provider.interface';
 import { DocumentChunksService } from '../../documents/chunks/document-chunks.service';
 import { AiService } from '../../ai/ai.service';
+import { MetricsService } from '../../metrics/metrics.service';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { AiServiceError } from '../../ai/ai-service.error';
 import { ProcessedDocument } from '../../ai/ai.types';
@@ -35,6 +36,7 @@ export class DocumentProcessingProcessor extends WorkerHost {
     private readonly documentChunksService: DocumentChunksService,
     private readonly aiService: AiService,
     private readonly realtime: RealtimeGateway,
+    private readonly metrics: MetricsService,
     private readonly logger: CustomLoggerService,
   ) {
     super();
@@ -87,20 +89,11 @@ export class DocumentProcessingProcessor extends WorkerHost {
     }
 
     // 3. Execute pipeline stages with progress reporting
-    const content = await this.readFile(doc.fileUrl);
-    await job.updateProgress(25);
-
-    const processed = await this.extractText(doc, content);
-    await job.updateProgress(50);
-
-    await this.permanentFailuresAreUnrecoverable(() =>
-      this.documentChunksService.indexForDocument(
-        documentId,
-        processed.chunks,
-        processed.embeddingModel,
-      ),
+    const processed = await this.metrics.measure(
+      'document',
+      () => this.extractAndIndex(job, doc),
+      ({ chunks }) => ({ chunks: chunks.length }),
     );
-    await job.updateProgress(75);
 
     // 4. Mark document as READY. It may have been deleted while it was being processed
     const updated = await this.documentModel
@@ -140,6 +133,27 @@ export class DocumentProcessingProcessor extends WorkerHost {
       status: 'READY',
       processedAt: new Date().toISOString(),
     };
+  }
+
+  private async extractAndIndex(
+    job: Job<DocumentProcessingJobData>,
+    doc: DocumentEntityDocument,
+  ): Promise<ProcessedDocument> {
+    const content = await this.readFile(doc.fileUrl);
+    await job.updateProgress(25);
+
+    const processed = await this.extractText(doc, content);
+    await job.updateProgress(50);
+
+    await this.permanentFailuresAreUnrecoverable(() =>
+      this.documentChunksService.indexForDocument(
+        job.data.documentId,
+        processed.chunks,
+        processed.embeddingModel,
+      ),
+    );
+    await job.updateProgress(75);
+    return processed;
   }
 
   /** Failures that would repeat on every attempt become UnrecoverableError: no retries. */

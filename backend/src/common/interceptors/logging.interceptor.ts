@@ -18,7 +18,7 @@ export class LoggingInterceptor implements NestInterceptor {
     const request = ctx.getRequest<Request>();
     const response = ctx.getResponse<Response>();
 
-    const { method, url } = request;
+    const { method, path } = request; // not the query: it has what the user searched for
     const startTime = Date.now();
 
     return next.handle().pipe(
@@ -26,7 +26,7 @@ export class LoggingInterceptor implements NestInterceptor {
         const duration = Date.now() - startTime;
         const statusCode = response.statusCode;
         this.logger.log(
-          `${method} ${url} ${statusCode} +${duration}ms`,
+          `${method} ${path} ${statusCode} +${duration}ms`,
           'HTTP',
         );
       }),

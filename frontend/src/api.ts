@@ -34,6 +34,17 @@ export interface AdminMetrics {
   questionsLastWeek: number;
 }
 
+export interface Operation {
+  name: string;
+  count: number;
+  errorCount: number;
+  averageMs: number;
+  maxMs: number;
+  inputTokens: number;
+  outputTokens: number;
+  chunks: number;
+}
+
 export interface AdminUser {
   id: string;
   name: string;
@@ -166,6 +177,7 @@ export const api = {
     request<{ summary: string }>('POST', `documents/${id}/summarize`),
 
   getMetrics: () => request<AdminMetrics>('GET', 'admin/metrics'),
+  getActivity: () => request<Operation[]>('GET', 'admin/activity?days=7'),
   listUsers: (page: number) => request<Page<AdminUser>>('GET', `admin/users?page=${page}`),
   listAllDocuments: (page: number, ownerId?: string) =>
     request<Page<AdminDocument>>(

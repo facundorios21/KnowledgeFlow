@@ -51,13 +51,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     if (status >= 500) {
       this.logger.error(
-        `HTTP 500 on ${request.method} ${request.url}`,
+        `HTTP 500 on ${request.method} ${request.path}`,
         exception instanceof Error ? exception.stack : undefined,
         'HttpExceptionFilter',
       );
     } else {
       this.logger.warn(
-        `HTTP ${status} on ${request.method} ${request.url}: ${JSON.stringify(message)}`,
+        `HTTP ${status} on ${request.method} ${request.path}: ${JSON.stringify(message)}`,
         'HttpExceptionFilter',
       );
     }

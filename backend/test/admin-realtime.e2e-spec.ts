@@ -6,6 +6,7 @@ import * as request from 'supertest';
 
 import { AiService } from '../src/ai/ai.service';
 import { AppModule } from '../src/app.module';
+import { OperationSummary } from '../src/metrics/metrics.service';
 
 // Requires the services of docker-compose. Gemini is the only fake.
 describe('Admin and realtime (E2E)', () => {
@@ -106,6 +107,14 @@ describe('Admin and realtime (E2E)', () => {
     expect(owner).toMatchObject({ role: 'USER', documents: after.body.total });
     const documents = await get(`admin/documents?ownerId=${body.ownerId}`, adminToken).expect(200);
     expect(documents.body.data[0]).toMatchObject({ id: body.id, ownerName: owner.name });
+    const activity = await get('admin/activity', adminToken).expect(200);
+    const operation = (name: string) =>
+      (activity.body as OperationSummary[]).find((entry) => entry.name === name);
+    expect(operation('document')?.count).toBeGreaterThan(0);
+    expect(operation('document')?.chunks).toBeGreaterThan(0);
+    expect(operation('ai/documents/process')?.averageMs).toBeGreaterThan(0);
+    expect(operation('http')?.count).toBeGreaterThan(0);
+
     const metrics = await get('admin/metrics', adminToken).expect(200);
     expect(metrics.body.documents.total).toBeGreaterThan(0);
     expect(metrics.body.storedBytes).toBeGreaterThanOrEqual(body.size);
@@ -142,7 +151,7 @@ describe('Admin and realtime (E2E)', () => {
       .expect(200);
   });
 
-  it.each(['metrics', 'users', 'documents'])('admin/%s is only for administrators', (path) =>
+  it.each(['metrics', 'activity', 'users', 'documents'])('admin/%s is only for administrators', (path) =>
     get(`admin/${path}`, userToken).expect(403),
   );
 

@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { AiService } from './ai.service';
 import { AiServiceError } from './ai-service.error';
 import { CustomLoggerService } from '../common/logger/custom-logger.service';
+import { MetricsService } from '../metrics/metrics.service';
 
 /** Uses a real HTTP server, so the multipart body and the headers are the actual ones. */
 describe('AiService', () => {
@@ -34,6 +35,8 @@ describe('AiService', () => {
     error: jest.fn(),
   } as unknown as CustomLoggerService;
 
+  const metrics = { record: jest.fn() };
+
   const createService = (timeoutMs = 2000): AiService => {
     const { port } = server.address() as AddressInfo;
     const aiService = {
@@ -41,7 +44,11 @@ describe('AiService', () => {
       internalSecret: secret,
       timeoutMs,
     };
-    return new AiService(new ConfigService({ aiService }), logger);
+    return new AiService(
+      new ConfigService({ aiService }),
+      logger,
+      metrics as unknown as MetricsService,
+    );
   };
 
   const respond = (status: number, body: unknown) => {
@@ -69,6 +76,26 @@ describe('AiService', () => {
   afterEach(async () => {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
+  });
+
+  it('records what each call took and consumed, also when it fails', async () => {
+    handler = (_req, _body, res) => {
+      res.writeHead(502, { 'X-Gemini-Input-Tokens': '120', 'X-Gemini-Output-Tokens': '30' });
+      res.end('{}');
+    };
+    await failure();
+    expect(metrics.record).toHaveBeenLastCalledWith('ai/documents/process', {
+      durationMs: expect.any(Number),
+      failed: true,
+      inputTokens: 120,
+      outputTokens: 30,
+    });
+    respond(200, { summary: 'Corto' });
+    await createService().summarize('a', 'b');
+    expect(metrics.record).toHaveBeenLastCalledWith(
+      'ai/summarize',
+      expect.objectContaining({ failed: false, inputTokens: 0 }),
+    );
   });
 
   it('sends the file with the internal key and returns the result', async () => {

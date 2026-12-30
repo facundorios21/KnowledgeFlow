@@ -2,6 +2,7 @@ import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import { AiService } from '../../ai/ai.service';
+import { MetricsService } from '../../metrics/metrics.service';
 import { HistoryMessage } from '../../ai/ai.types';
 import { callAi } from '../../ai/call-ai';
 import { DocumentChunksService } from '../chunks/document-chunks.service';
@@ -37,6 +38,7 @@ export class RagService {
     private readonly aiService: AiService,
     private readonly documentChunksService: DocumentChunksService,
     @Inject(VECTOR_STORE) private readonly vectorStore: VectorStore,
+    private readonly metrics: MetricsService,
   ) {
     this.topK = configService.getOrThrow<number>('processing.topK');
   }
@@ -53,12 +55,14 @@ export class RagService {
     const { model, embeddings } = await callAi(() =>
       this.aiService.embed([text], 'query'),
     );
-    const matches = await this.vectorStore.search({
-      embedding: embeddings[0],
-      embeddingModel: model,
-      documentIds: documents.map(({ id }) => id),
-      topK,
-    });
+    const matches = await this.metrics.measure('retrieval', () =>
+      this.vectorStore.search({
+        embedding: embeddings[0],
+        embeddingModel: model,
+        documentIds: documents.map(({ id }) => id),
+        topK,
+      }),
+    );
 
     const titles = new Map(documents.map(({ id, title }) => [id, title]));
     return matches.map((match) => ({

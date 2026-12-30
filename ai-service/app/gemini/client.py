@@ -19,6 +19,7 @@ from app.core.errors import (
     AiRateLimitedError,
     AiUnavailableError,
 )
+from app.core.usage import record_usage
 
 logger = logging.getLogger(__name__)
 
@@ -175,6 +176,12 @@ class GeminiClient:
             payload = {}
 
         usage = payload.get("usageMetadata") or {}
+        record_usage(
+            input_tokens=usage.get("promptTokenCount") or 0,
+            # Reasoning is charged as output
+            output_tokens=(usage.get("candidatesTokenCount") or 0)
+            + (usage.get("thoughtsTokenCount") or 0),
+        )
         logger.info(
             "Gemini call",
             extra={

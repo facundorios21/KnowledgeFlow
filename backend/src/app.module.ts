@@ -17,6 +17,7 @@ import { HealthModule } from './health/health.module';
 import { DocumentsModule } from './documents/documents.module';
 import { ChatModule } from './chat/chat.module';
 import { AdminModule } from './admin/admin.module';
+import { MetricsModule } from './metrics/metrics.module';
 import { RateLimitGuard } from './rate-limit/rate-limit.guard';
 import { RateLimitModule } from './rate-limit/rate-limit.module';
 import { QueuesModule } from './queues/queues.module';
@@ -39,6 +40,7 @@ import { QueuesModule } from './queues/queues.module';
         uri: configService.get<string>('database.uri', 'mongodb://localhost:27017/knowledgeflow'),
       }),
     }),
+    MetricsModule,
     UsersModule,
     AuthModule,
     HealthModule,

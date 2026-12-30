@@ -15,6 +15,7 @@ import {
   ProcessedDocument,
 } from './ai.types';
 import { CustomLoggerService } from '../common/logger/custom-logger.service';
+import { MetricsService } from '../metrics/metrics.service';
 
 const INTERNAL_KEY_HEADER = 'X-Internal-Service-Key';
 
@@ -94,6 +95,7 @@ export class AiService {
   constructor(
     configService: ConfigService,
     private readonly logger: CustomLoggerService,
+    private readonly metrics: MetricsService,
   ) {
     this.baseUrl = configService
       .getOrThrow<string>('aiService.url')
@@ -179,7 +181,30 @@ export class AiService {
     );
   }
 
+  /** Measures the call. The service says in the headers what it consumed in Gemini. */
   private async post(path: string, body: object): Promise<unknown> {
+    const started = performance.now();
+    let headers = new Headers();
+    let failed = true;
+    try {
+      const payload = await this.send(path, body, (received) => (headers = received));
+      failed = false;
+      return payload;
+    } finally {
+      this.metrics.record(`ai${path}`, {
+        durationMs: performance.now() - started,
+        failed,
+        inputTokens: Number(headers.get('X-Gemini-Input-Tokens')) || 0,
+        outputTokens: Number(headers.get('X-Gemini-Output-Tokens')) || 0,
+      });
+    }
+  }
+
+  private async send(
+    path: string,
+    body: object,
+    onHeaders: (headers: Headers) => void,
+  ): Promise<unknown> {
     const isForm = body instanceof FormData;
     let response: Response;
     let payload: unknown;
@@ -194,6 +219,7 @@ export class AiService {
         body: isForm ? body : JSON.stringify(body),
         signal: AbortSignal.timeout(this.timeoutMs),
       });
+      onHeaders(response.headers);
       const text = await response.text();
       payload = this.parseJson(text);
     } catch (error) {

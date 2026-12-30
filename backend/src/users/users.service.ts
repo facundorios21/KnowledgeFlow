@@ -55,7 +55,7 @@ export class UsersService {
         user.name = name || user.name;
         user.role = mappedRole;
         await user.save();
-        this.logger.log(`Linked existing user email ${email} to Keycloak user ${keycloakUserId}`, 'UsersService');
+        this.logger.log(`Linked an existing user to Keycloak user ${keycloakUserId}`, 'UsersService');
       } else {
         user = await this.userModel.create({
           keycloakUserId,
@@ -63,7 +63,7 @@ export class UsersService {
           name: name || email.split('@')[0],
           role: mappedRole,
         });
-        this.logger.log(`Created new local user profile for Keycloak user ${keycloakUserId} (${email})`, 'UsersService');
+        this.logger.log(`Created new local user profile for Keycloak user ${keycloakUserId}`, 'UsersService');
       }
     } else {
       // Keycloak decides the role, also when it takes the admin role away
