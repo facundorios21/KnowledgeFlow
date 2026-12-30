@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document as MongooseDocument, Schema as MongooseSchema } from 'mongoose';
+import { Document as MongooseDocument, Schema as MongooseSchema, Types } from 'mongoose';
 import { User } from '../../users/schemas/user.schema';
 
 export type DocumentEntityDocument = DocumentEntity & MongooseDocument;
@@ -37,7 +37,7 @@ export class DocumentEntity {
     required: true,
     index: true,
   })
-  ownerId!: MongooseSchema.Types.ObjectId | string;
+  ownerId!: Types.ObjectId | string;
 
   @Prop({
     type: String,
