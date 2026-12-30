@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 api_key.txt
 *.pem
 *.key
@@ -71,3 +72,6 @@ desktop.ini
 logs/
 backend/uploads/
 *.log
+
+# Backups of production
+backups/

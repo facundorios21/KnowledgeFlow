@@ -8,6 +8,7 @@ import { CustomLoggerService } from '../common/logger/custom-logger.service';
 export interface KeycloakProfilePayload {
   keycloakUserId: string;
   email: string;
+  emailVerified?: boolean;
   name: string;
   roles?: string[];
 }
@@ -20,23 +21,39 @@ export class UsersService {
   ) {}
 
   async findOrCreateFromKeycloak(profile: KeycloakProfilePayload): Promise<UserDocument> {
-    const { keycloakUserId, email, name, roles = [] } = profile;
+    try {
+      return await this.synchronize(profile);
+    } catch (error) {
+      // The first page of a new user sends several requests at once: another one created it
+      const created =
+        (error as { code?: number }).code === 11000 &&
+        (await this.findByKeycloakUserId(profile.keycloakUserId));
+      if (!created) {
+        throw error;
+      }
+      return created;
+    }
+  }
+
+  private async synchronize(profile: KeycloakProfilePayload): Promise<UserDocument> {
+    const { keycloakUserId, email, emailVerified, name, roles = [] } = profile;
 
     // Check if user exists by keycloakUserId
-    let user = await this.userModel.findOne({ keycloakUserId }).exec();
+    let user = await this.findByKeycloakUserId(keycloakUserId);
 
     // Map roles: if roles contain 'admin' or 'ADMIN', grant UserRole.ADMIN
     const isAdmin = roles.some((r) => r.toUpperCase() === 'ADMIN');
     const mappedRole = isAdmin ? UserRole.ADMIN : UserRole.USER;
 
     if (!user) {
-      // Check if user exists by email (e.g. pre-provisioned)
-      user = await this.userModel.findOne({ email: email.toLowerCase() }).exec();
+      // Check if user exists by email (e.g. pre-provisioned). Only if Keycloak verified it:
+      // otherwise, anyone could register with the email of somebody else and get their documents
+      user = emailVerified ? await this.findByEmail(email) : null;
 
       if (user) {
         user.keycloakUserId = keycloakUserId;
         user.name = name || user.name;
-        if (isAdmin) user.role = UserRole.ADMIN;
+        user.role = mappedRole;
         await user.save();
         this.logger.log(`Linked existing user email ${email} to Keycloak user ${keycloakUserId}`, 'UsersService');
       } else {
@@ -53,6 +70,10 @@ export class UsersService {
       let changed = false;
       if (name && user.name !== name) {
         user.name = name;
+        changed = true;
+      }
+      if (user.email !== email.toLowerCase() && !(await this.findByEmail(email))) {
+        user.email = email.toLowerCase();
         changed = true;
       }
       if (user.role !== mappedRole) {

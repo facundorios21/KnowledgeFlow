@@ -1,0 +1,83 @@
+{
+  "realm": "KnowledgeFlow",
+  "displayName": "KnowledgeFlow Platform",
+  "loginTheme": "knowledgeflow",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "es"
+  ],
+  "defaultLocale": "es",
+  "enabled": true,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "rememberMe": true,
+  "verifyEmail": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      {
+        "name": "ADMIN",
+        "description": "Administrator role with full system access"
+      },
+      {
+        "name": "USER",
+        "description": "Standard user role for document search and chat"
+      }
+    ]
+  },
+  "defaultRoles": [
+    "USER"
+  ],
+  "clients": [
+    {
+      "clientId": "knowledgeflow-frontend",
+      "name": "KnowledgeFlow Frontend SPA",
+      "description": "Single Page Application using Authorization Code + PKCE",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "redirectUris": [
+        "${PUBLIC_URL}/*"
+      ],
+      "webOrigins": [
+        "${PUBLIC_URL}"
+      ],
+      "protocolMappers": [
+        {
+          "name": "knowledgeflow-backend-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "knowledgeflow-backend",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "knowledgeflow-backend",
+      "name": "KnowledgeFlow Backend API",
+      "description": "Backend resource server validating tokens",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "bruteForceProtected": true,
+  "sslRequired": "external",
+  "passwordPolicy": "length(10) and notUsername and notEmail"
+}

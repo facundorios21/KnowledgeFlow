@@ -68,6 +68,46 @@ describe('UsersService', () => {
       expect(mockUserModel.findOne).toHaveBeenCalledWith({ keycloakUserId: 'kc-123' });
     });
 
+    describe('identity', () => {
+      const profile = { keycloakUserId: 'kc-new', email: 'Ana@test.com', name: 'Ana' };
+      /** What each search finds: by Keycloak id, one per call, and by email. */
+      const given = (byId: unknown[], byEmail: unknown) =>
+        mockUserModel.findOne.mockImplementation((filter: { email?: string }) => ({
+          exec: () => Promise.resolve(filter.email ? byEmail : (byId.shift() ?? null)),
+        }));
+      const duplicate = Object.assign(new Error('E11000'), { code: 11000 });
+
+      it('accepts simultaneous first requests of a new user', async () => {
+        const created = { keycloakUserId: 'kc-new' };
+        given([null, created], null);
+        mockUserModel.create.mockRejectedValue(duplicate);
+        await expect(service.findOrCreateFromKeycloak(profile)).resolves.toBe(created);
+      });
+
+      it('does not give an account to somebody with the same unverified email', async () => {
+        const save = jest.fn();
+        given([], { keycloakUserId: 'kc-old', email: 'ana@test.com', save });
+        mockUserModel.create.mockRejectedValue(duplicate);
+        await expect(service.findOrCreateFromKeycloak(profile)).rejects.toThrow('E11000');
+        expect(save).not.toHaveBeenCalled();
+      });
+
+      it('links a verified email, with the role that Keycloak says', async () => {
+        const old = { keycloakUserId: 'kc-old', role: UserRole.ADMIN, save: jest.fn() };
+        given([], old);
+        await service.findOrCreateFromKeycloak({ ...profile, emailVerified: true });
+        expect(old).toMatchObject({ keycloakUserId: 'kc-new', role: UserRole.USER });
+      });
+
+      it('follows a change of email', async () => {
+        const user = { email: 'vieja@test.com', name: 'Ana', role: UserRole.USER, save: jest.fn() };
+        given([user], null);
+        await service.findOrCreateFromKeycloak(profile);
+        expect(user.email).toBe('ana@test.com');
+        expect(user.save).toHaveBeenCalled();
+      });
+    });
+
     it('should create new user with USER role when not found', async () => {
       mockUserModel.findOne.mockReturnValue({
         exec: jest.fn().mockResolvedValue(null),

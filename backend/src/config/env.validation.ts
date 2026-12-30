@@ -1,5 +1,7 @@
 import * as Joi from 'joi';
 
+const DEV_SECRET = 'change_this_internal_shared_secret_for_dev_mode';
+
 export const environmentValidationSchema = Joi.object({
   NODE_ENV: Joi.string()
     .valid('development', 'production', 'test', 'provision')
@@ -35,7 +37,9 @@ export const environmentValidationSchema = Joi.object({
   AI_SERVICE_URL: Joi.string().uri().default('http://localhost:8000'),
   INTERNAL_SERVICE_SECRET: Joi.string()
     .min(16)
-    .default('change_this_internal_shared_secret_for_dev_mode'),
+    .default(DEV_SECRET)
+    // The development value is public, in this repository
+    .when('NODE_ENV', { is: 'production', then: Joi.invalid(DEV_SECRET).required() }),
   AI_SERVICE_TIMEOUT_MS: Joi.number().integer().positive().default(120000),
 
   // Processing defaults

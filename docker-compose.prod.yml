@@ -1,0 +1,175 @@
+# KnowledgeFlow in production. See infrastructure/production/README.md
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build --wait
+#
+# It is a separate file, with its own project name and volumes, so that it can never reuse the
+# data, the example users or the passwords of the development environment.
+name: knowledgeflow-prod
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  # The only service that can be reached from outside. It gets and renews the certificate
+  proxy:
+    <<: *service
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    volumes:
+      - ./infrastructure/production/Caddyfile:/etc/caddy/Caddyfile:ro
+      - proxy_data:/data
+    ports: ["80:80", "443:443", "443:443/udp"]
+    networks: [edge]
+    depends_on:
+      frontend: { condition: service_healthy }
+      backend: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+
+  frontend:
+    <<: *service
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: https://${DOMAIN:?}
+        VITE_KEYCLOAK_URL: https://${DOMAIN:?}/auth
+        VITE_KEYCLOAK_REALM: KnowledgeFlow
+        VITE_KEYCLOAK_CLIENT_ID: knowledgeflow-frontend
+    networks: [edge]
+
+  backend:
+    <<: *service
+    build: ./backend
+    environment:
+      NODE_ENV: production
+      FRONTEND_URL: https://${DOMAIN:?}
+      MONGO_URI: mongodb://knowledgeflow:${MONGO_APP_PASSWORD:?}@mongodb:27017/knowledgeflow
+      REDIS_HOST: redis
+      KEYCLOAK_ISSUER_URL: https://${DOMAIN:?}/auth/realms/KnowledgeFlow
+      KEYCLOAK_JWKS_URI: http://keycloak:8080/auth/realms/KnowledgeFlow/protocol/openid-connect/certs
+      KEYCLOAK_AUDIENCE: knowledgeflow-backend
+      AI_SERVICE_URL: http://ai-service:8000
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?}
+      MAX_FILE_SIZE_MB: ${MAX_FILE_SIZE_MB:-15}
+      RATE_LIMIT_API_PER_MINUTE: ${RATE_LIMIT_API_PER_MINUTE:-300}
+      RATE_LIMIT_AI_PER_MINUTE: ${RATE_LIMIT_AI_PER_MINUTE:-10}
+      RATE_LIMIT_AI_PER_DAY: ${RATE_LIMIT_AI_PER_DAY:-200}
+      RATE_LIMIT_UPLOADS_PER_HOUR: ${RATE_LIMIT_UPLOADS_PER_HOUR:-30}
+    volumes:
+      - uploads:/usr/src/app/uploads
+    networks: [edge, data, ai]
+    depends_on:
+      mongodb: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      ai-service: { condition: service_healthy }
+
+  ai-service:
+    <<: *service
+    build: ./ai-service
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?}
+      GEMINI_CHAT_MODEL: ${GEMINI_CHAT_MODEL:-gemini-3.5-flash-lite}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?}
+      MAX_FILE_SIZE_MB: ${MAX_FILE_SIZE_MB:-15}
+    networks: [ai]
+
+  mongodb:
+    <<: *service
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_DATABASE: knowledgeflow
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?}
+    volumes:
+      - mongodb_data:/data/db
+      - ./infrastructure/production/mongo-user.js:/docker-entrypoint-initdb.d/user.js:ro
+    networks: [data]
+    healthcheck:
+      # Over the network address: while it creates the users, it only listens on localhost
+      test: ["CMD-SHELL", "mongosh --quiet --host $$(hostname) --eval 'db.runCommand({ ping: 1 }).ok'"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  redis:
+    <<: *service
+    image: redis:7-alpine
+    # Without this, a restart could lose the queued documents
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  keycloak:
+    <<: *service
+    image: quay.io/keycloak/keycloak:24.0
+    command: ["start", "--import-realm"]
+    mem_limit: 1g # Java takes 70% of it: without a limit, 70% of the whole machine
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?}
+      KC_DB: postgres
+      KC_DB_URL_HOST: keycloak-db
+      KC_DB_URL_DATABASE: keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+      KC_HOSTNAME_URL: https://${DOMAIN:?}/auth
+      KC_HTTP_RELATIVE_PATH: /auth
+      # The proxy speaks HTTPS with the browsers, and HTTP with Keycloak
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      PUBLIC_URL: https://${DOMAIN:?} # used by the realm file
+    volumes:
+      - ./infrastructure/production/realm.json:/opt/keycloak/data/import/realm.json:ro
+      - ./infrastructure/keycloak/themes:/opt/keycloak/themes:ro
+    networks: [edge, identity]
+    depends_on:
+      keycloak-db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080; echo -e 'GET /auth/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep 'HTTP/1.1 200 OK' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  keycloak-db:
+    <<: *service
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+    volumes:
+      - keycloak_db_data:/var/lib/postgresql/data
+    networks: [identity]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+# Each service only reaches the ones it needs. The internal ones have no way out to the internet
+networks:
+  edge:
+  ai:
+  data: { internal: true }
+  identity: { internal: true }
+
+volumes:
+  proxy_data:
+  uploads:
+  mongodb_data:
+  redis_data:
+  keycloak_db_data:
