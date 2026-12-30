@@ -5,7 +5,6 @@ import { HealthController } from './health.controller';
 describe('HealthController', () => {
   let controller: HealthController;
   let healthCheckService: jest.Mocked<HealthCheckService>;
-  let mongooseIndicator: jest.Mocked<MongooseHealthIndicator>;
 
   beforeEach(async () => {
     const mockHealthCheckService = {
@@ -31,7 +30,6 @@ describe('HealthController', () => {
 
     controller = module.get<HealthController>(HealthController);
     healthCheckService = module.get(HealthCheckService);
-    mongooseIndicator = module.get(MongooseHealthIndicator);
   });
 
   it('should be defined', () => {
