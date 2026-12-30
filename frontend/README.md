@@ -8,6 +8,7 @@ SPA en React, TypeScript y Vite. Primera versión de la Fase 12: ingreso, docume
 | Documentos | Subida, búsqueda por texto, filtro por estado y actualización mientras se procesan |
 | Detalle | Datos, resumen, edición, reprocesamiento y borrado |
 | Chat | Conversaciones, historial, elección de documentos, fuentes de cada respuesta y modo agente |
+| Manual | Guía de uso y explicación, para quien no programa, de cómo funciona la aplicación por dentro (`src/manual`) |
 
 Los tokens solo viven en memoria. Al recargar, la sesión de Keycloak entrega otros. La interfaz habla únicamente con NestJS y Keycloak, nunca con Gemini ni con `ai-service`.
 
@@ -30,6 +31,10 @@ El puerto debe ser el 5173: es el que aceptan Keycloak y el CORS del backend.
 ## Variables
 
 Son públicas y se fijan al compilar: `VITE_API_URL`, `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_REALM` y `VITE_KEYCLOAK_CLIENT_ID`. Por defecto apuntan al entorno local.
+
+## Manual
+
+Explica los límites, los pasos y los mensajes reales. Al cambiar alguno en `backend`, `ai-service` o Keycloak, hay que actualizar también sus textos y `src/manual/logic.ts`, que copia las reglas que usan los ejemplos.
 
 ## Pendiente de la Fase 12
 
