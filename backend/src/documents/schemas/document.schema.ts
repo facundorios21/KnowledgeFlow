@@ -64,6 +64,10 @@ export class DocumentEntity {
   @Prop({ type: Number, default: null })
   chunkCount?: number | null;
 
+  /** Generated on demand and kept until the document is processed again. */
+  @Prop({ type: String, default: null })
+  summary?: string | null;
+
   createdAt?: Date;
   updatedAt?: Date;
 }

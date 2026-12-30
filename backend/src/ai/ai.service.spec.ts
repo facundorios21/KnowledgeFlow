@@ -19,6 +19,7 @@ describe('AiService', () => {
     documentId: 'doc-1',
     textLength: 4,
     pageCount: null,
+    embeddingModel: 'model@2',
     chunks: [
       { chunkIndex: 0, content: 'Hola', charStart: 0, charEnd: 4, pageNumber: null },
     ],
@@ -113,6 +114,54 @@ describe('AiService', () => {
   ])('rejects a response that %s', async (_, body) => {
     respond(200, body);
     expect((await failure()).message).toBe('AI service returned an invalid response');
+  });
+
+  it('does not retry when Gemini is not configured', async () => {
+    respond(501, { code: 'AI_NOT_CONFIGURED', message: 'GEMINI_API_KEY is missing' });
+    expect(await failure()).toMatchObject({
+      retryable: false,
+      message: 'GEMINI_API_KEY is missing',
+    });
+  });
+
+  it('sends JSON to the AI endpoints and returns their results', async () => {
+    const requests: unknown[] = [];
+    const results: Record<string, unknown> = {
+      '/embeddings': { model: 'm', embeddings: [[0.1, 1]] },
+      '/chat': { answered: true, answer: 'Sí', citedChunkIds: ['c1'] },
+      '/rewrite-question': { question: '¿Clara?' },
+      '/summarize': { summary: 'Resumen' },
+    };
+    handler = (req, body, res) => {
+      requests.push([req.url, req.headers['content-type'], JSON.parse(body)]);
+      res.end(JSON.stringify(results[req.url ?? '']));
+    };
+    const service = createService();
+    const chunks = [{ chunkId: 'c1', documentTitle: 'T', content: 'x' }];
+
+    await expect(service.embed(['hola'], 'query')).resolves.toEqual(results['/embeddings']);
+    await expect(service.answer('¿?', chunks)).resolves.toEqual(results['/chat']);
+    const history = [{ role: 'user' as const, content: 'hola' }];
+    await expect(service.rewriteQuestion('¿?', history)).resolves.toBe('¿Clara?');
+    await expect(service.summarize('T', 'texto')).resolves.toBe('Resumen');
+    expect(requests).toEqual([
+      ['/embeddings', 'application/json', { texts: ['hola'], kind: 'query' }],
+      ['/chat', 'application/json', { question: '¿?', chunks }],
+      ['/rewrite-question', 'application/json', { question: '¿?', history }],
+      ['/summarize', 'application/json', { title: 'T', text: 'texto' }],
+    ]);
+  });
+
+  it.each([
+    ['fewer vectors than texts', { model: 'm', embeddings: [] }],
+    ['an empty vector', { model: 'm', embeddings: [[]] }],
+    ['something that is not a number', { model: 'm', embeddings: [[null]] }],
+    ['no model', { embeddings: [[1]] }],
+  ])('rejects embeddings with %s', async (_, body) => {
+    respond(200, body);
+    await expect(createService().embed(['hola'], 'document')).rejects.toThrow(
+      'AI service returned an invalid response',
+    );
   });
 
   it('reports a timeout as temporary', async () => {

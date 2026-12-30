@@ -68,7 +68,7 @@ flowchart TD
 | :--- | :--- | :--- |
 | **Frontend** | React 18, TypeScript, Vite, TailwindCSS | Interfaz de usuario interactiva y cliente OIDC |
 | **Backend Principal** | NestJS, TypeScript, Mongoose, Passport-JWT | Lógica de negocio, autorización RBAC, endpoints REST, WebSockets |
-| **Microservicio IA** | Python 3.11+, FastAPI, Pydantic, Google GenAI SDK | Normalización, chunking, embeddings, RAG, tool calling de agentes |
+| **Microservicio IA** | Python 3.11+, FastAPI, Pydantic, Gemini API (REST) | Normalización, chunking, embeddings, RAG, tool calling de agentes |
 | **Identidad / IAM** | Keycloak 24+, PostgreSQL 16 | Proveedor OIDC, gestión de usuarios, roles (`ADMIN`, `USER`) |
 | **Persistencia Principal** | MongoDB 7.0 | Documentos, fragmentos vectoriales, historial de conversaciones |
 | **Colas & Cache** | Redis 7.0 Alpine, BullMQ | Orquestación de procesamiento asíncrono y caché |
@@ -104,9 +104,9 @@ KnowledgeFlow/
 │   │   ├── api/               # Endpoints (/health, /documents/process, /embeddings, /chat)
 │   │   ├── core/              # Configuración, seguridad interna, errores y logs
 │   │   ├── document_processing/ # Extracción, limpieza y chunking
-│   │   ├── rag/               # Pipeline RAG y construcción de contexto defensivo
-│   │   ├── agents/            # Herramientas (tools) y bucle de decisión del agente
-│   │   └── embeddings/        # Generación de vectores con Google Gemini
+│   │   ├── rag/               # Embeddings, respuestas con fuentes y resúmenes
+│   │   ├── gemini/            # Cliente de la API de Gemini
+│   │   └── agents/            # Herramientas (tools) y bucle de decisión del agente
 │   ├── tests/                 # Tests de RAG, extracción e inyección de prompts
 │   └── Dockerfile
 ├── infrastructure/            # Configuración de Keycloak y proxies
@@ -179,9 +179,9 @@ docker compose up --build
 - [x] **FASE 4:** Redis + BullMQ (Colas de procesamiento e idempotencia).
 - [x] **FASE 5:** Python AI Microservice (FastAPI foundation, health y seguridad interna).
 - [x] **FASE 6:** Document Processing (Extracción y chunking de PDF, DOCX, TXT).
-- [ ] **FASE 7:** Embeddings & Vector Storage.
-- [ ] **FASE 8:** Pipeline RAG con citación de fuentes.
-- [ ] **FASE 9:** Chat & Conversaciones contextuales.
+- [x] **FASE 7:** Embeddings & Vector Storage.
+- [x] **FASE 8:** Pipeline RAG con citación de fuentes.
+- [x] **FASE 9:** Chat & Conversaciones contextuales (API; la interfaz llega con la Fase 12).
 - [ ] **FASE 10:** Agente Autónomo con Tool Calling.
 - [ ] **FASE 11:** AI Security & Defensas contra Prompt Injection.
 - [ ] **FASE 12:** Frontend en React (Dashboard, Gestor documental, Chat).

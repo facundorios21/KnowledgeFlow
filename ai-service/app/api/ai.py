@@ -1,28 +1,65 @@
-"""Contracts reserved for later phases.
+from typing import Annotated
 
-They validate their input and answer 501, so nobody can mistake a placeholder for a result.
-"""
+from fastapi import APIRouter, Depends, Request
 
-from typing import NoReturn
-
-from fastapi import APIRouter
-
-from app.core.errors import CapabilityNotImplementedError
-from app.models.ai import ChatRequest, EmbeddingsRequest, SummarizeRequest
+from app.core.config import Settings, get_settings
+from app.core.errors import TextTooLongError
+from app.gemini.client import GeminiClient
+from app.models.ai import (
+    ChatRequest,
+    ChatResponse,
+    EmbeddingsRequest,
+    EmbeddingsResponse,
+    RewriteQuestionRequest,
+    RewriteQuestionResponse,
+    SummarizeRequest,
+    SummarizeResponse,
+)
+from app.rag.answering import answer_question
+from app.rag.embeddings import format_for_embedding
+from app.rag.rewriting import rewrite_question
+from app.rag.summarizing import summarize_text
 
 router = APIRouter(tags=["AI"])
 
 
-@router.post("/embeddings", status_code=501, response_model=None)
-def embeddings(_: EmbeddingsRequest) -> NoReturn:
-    raise CapabilityNotImplementedError("Embeddings are not available yet")
+def get_gemini(request: Request) -> GeminiClient:
+    client: GeminiClient = request.app.state.gemini
+    return client
 
 
-@router.post("/chat", status_code=501, response_model=None)
-def chat(_: ChatRequest) -> NoReturn:
-    raise CapabilityNotImplementedError("Chat is not available yet")
+Gemini = Annotated[GeminiClient, Depends(get_gemini)]
 
 
-@router.post("/summarize", status_code=501, response_model=None)
-def summarize(_: SummarizeRequest) -> NoReturn:
-    raise CapabilityNotImplementedError("Summaries are not available yet")
+# Plain "def" on purpose: the client blocks, so FastAPI runs these in a thread.
+@router.post("/embeddings")
+def embeddings(
+    body: EmbeddingsRequest,
+    gemini: Gemini,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> EmbeddingsResponse:
+    vectors = gemini.embed([format_for_embedding(text, body.kind) for text in body.texts])
+    return EmbeddingsResponse(model=settings.embedding_space, embeddings=vectors)
+
+
+@router.post("/chat")
+def chat(body: ChatRequest, gemini: Gemini) -> ChatResponse:
+    return answer_question(gemini, body.question, body.chunks)
+
+
+@router.post("/rewrite-question")
+def rewrite(body: RewriteQuestionRequest, gemini: Gemini) -> RewriteQuestionResponse:
+    question = rewrite_question(gemini, body.question, body.history)
+    return RewriteQuestionResponse(question=question)
+
+
+@router.post("/summarize")
+def summarize(
+    body: SummarizeRequest,
+    gemini: Gemini,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> SummarizeResponse:
+    if len(body.text) > settings.summary_max_chars:
+        limit = settings.summary_max_chars
+        raise TextTooLongError(f"The document is too long to summarize (limit: {limit} characters)")
+    return SummarizeResponse(summary=summarize_text(gemini, body.title, body.text))

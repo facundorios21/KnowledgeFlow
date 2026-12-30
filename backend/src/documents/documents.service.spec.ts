@@ -5,6 +5,7 @@ import { DocumentsService } from './documents.service';
 import { DocumentEntity, DocumentStatus } from './schemas/document.schema';
 import { STORAGE_PROVIDER } from './storage/storage-provider.interface';
 import { DocumentChunksService } from './chunks/document-chunks.service';
+import { RagService } from './rag/rag.service';
 import { FileValidationService } from './validators/file-validation.service';
 import { CustomLoggerService } from '../common/logger/custom-logger.service';
 import { UserRole } from '../common/decorators/roles.decorator';
@@ -17,17 +18,20 @@ describe('DocumentsService', () => {
   let mockValidationService: any;
   let mockProducer: any;
   const mockChunksService = { deleteForDocument: jest.fn() };
+  const mockRagService = { ask: jest.fn(), summarize: jest.fn(), search: jest.fn() };
 
   const mockUser = { id: 'user-123', role: UserRole.USER };
   const mockAdmin = { id: 'admin-456', role: UserRole.ADMIN };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     mockDocModel = {
       create: jest.fn(),
       find: jest.fn(),
       findById: jest.fn(),
       findByIdAndDelete: jest.fn(),
       countDocuments: jest.fn(),
+      updateOne: jest.fn().mockReturnValue({ exec: jest.fn() }),
     };
 
     mockStorageProvider = {
@@ -73,6 +77,7 @@ describe('DocumentsService', () => {
           provide: DocumentChunksService,
           useValue: mockChunksService,
         },
+        { provide: RagService, useValue: mockRagService },
         {
           provide: DocumentProcessingProducer,
           useValue: mockProducer,
@@ -306,21 +311,103 @@ describe('DocumentsService', () => {
     });
   });
 
-  describe('summarize & ask readiness check', () => {
-    it('should throw BadRequestException if document is not in READY status when summarizing', async () => {
-      const doc = {
-        _id: 'doc-1',
-        ownerId: 'user-123',
-        status: DocumentStatus.PROCESSING,
-      };
-
+  describe('summarize, ask & search', () => {
+    const givenDocument = (overrides: object = {}) =>
       mockDocModel.findById.mockReturnValue({
-        exec: jest.fn().mockResolvedValue(doc),
+        exec: jest.fn().mockResolvedValue({
+          _id: 'doc-1',
+          title: 'Reglamento',
+          ownerId: 'user-123',
+          status: DocumentStatus.READY,
+          ...overrides,
+        }),
+      });
+    const readable = { id: 'doc-1', title: 'Reglamento' };
+
+    it.each(['summarize', 'ask'] as const)('%s should require a READY document', async (method) => {
+      givenDocument({ status: DocumentStatus.PROCESSING });
+      const call =
+        method === 'ask'
+          ? service.ask('doc-1', '¿?', mockUser)
+          : service.summarize('doc-1', mockUser);
+      await expect(call).rejects.toThrow(BadRequestException);
+      expect(mockRagService[method]).not.toHaveBeenCalled();
+    });
+
+    it.each(['summarize', 'ask'] as const)(
+      '%s should reject the document of another user before calling the AI',
+      async (method) => {
+        givenDocument({ ownerId: 'user-other' });
+        const call =
+          method === 'ask'
+            ? service.ask('doc-1', '¿?', mockUser)
+            : service.summarize('doc-1', mockUser);
+        await expect(call).rejects.toThrow(ForbiddenException);
+        expect(mockRagService[method]).not.toHaveBeenCalled();
+      },
+    );
+
+    it('ask should return the answer with its sources', async () => {
+      givenDocument();
+      mockRagService.ask.mockResolvedValue({ answered: true, answer: '14', sources: [] });
+
+      await expect(service.ask('doc-1', '¿Días?', mockUser)).resolves.toEqual({
+        documentId: 'doc-1',
+        question: '¿Días?',
+        answered: true,
+        answer: '14',
+        sources: [],
+      });
+      expect(mockRagService.ask).toHaveBeenCalledWith('¿Días?', [readable]);
+    });
+
+    it('summarize should generate and store the summary', async () => {
+      givenDocument();
+      mockRagService.summarize.mockResolvedValue('Resumen');
+
+      await expect(service.summarize('doc-1', mockUser)).resolves.toEqual({
+        documentId: 'doc-1',
+        summary: 'Resumen',
+      });
+      expect(mockDocModel.updateOne).toHaveBeenCalledWith(
+        { _id: 'doc-1', status: DocumentStatus.READY },
+        { summary: 'Resumen' },
+      );
+    });
+
+    it('summarize should reuse the stored summary', async () => {
+      givenDocument({ summary: 'Guardado' });
+      const result = await service.summarize('doc-1', mockUser);
+      expect(result.summary).toBe('Guardado');
+      expect(mockRagService.summarize).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a regular user', mockUser, { status: DocumentStatus.READY, ownerId: 'user-123' }],
+      ['an administrator', mockAdmin, { status: DocumentStatus.READY }],
+    ])('search should cover the documents of %s', async (_, user, filter) => {
+      mockDocModel.find.mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue([{ _id: 'doc-1', title: 'Reglamento' }]),
       });
 
-      await expect(service.summarize('doc-1', mockUser)).rejects.toThrow(
-        BadRequestException,
-      );
+      await service.search('vacaciones', 3, user);
+
+      expect(mockDocModel.find).toHaveBeenCalledWith(filter);
+      expect(mockRagService.search).toHaveBeenCalledWith('vacaciones', [readable], 3);
+    });
+
+    it('findReadable should still check the owner when given ids', async () => {
+      mockDocModel.find.mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue([]),
+      });
+      await service.findReadable(mockUser, ['doc-9']);
+      expect(mockDocModel.find).toHaveBeenCalledWith({
+        status: DocumentStatus.READY,
+        ownerId: 'user-123',
+        _id: { $in: ['doc-9'] },
+      });
     });
   });
 });

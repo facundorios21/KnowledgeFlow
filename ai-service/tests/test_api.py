@@ -46,6 +46,7 @@ def test_processes_pdf_with_page_numbers(client: TestClient) -> None:
     body = response.json()
     assert body["documentId"] == "doc-1"
     assert body["pageCount"] == 3
+    assert body["embeddingModel"] == "gemini-embedding-2@768"
     assert body["chunks"][0]["content"].startswith("Primera página")
     assert body["chunks"][0]["pageNumber"] == 1
     assert body["chunks"][-1]["pageNumber"] == 3
@@ -107,22 +108,6 @@ def test_unexpected_errors_do_not_leak_details(
     response = post_document(client, b"hola", TXT_MIME)
     assert response.status_code == 500
     assert "detalle interno" not in response.text
-
-
-@pytest.mark.parametrize(
-    ("path", "payload"),
-    [
-        ("/embeddings", {"texts": ["hola"]}),
-        ("/chat", {"question": "¿Qué dice?", "documentIds": ["doc-1"]}),
-        ("/summarize", {"documentId": "doc-1"}),
-    ],
-)
-def test_future_endpoints_validate_and_answer_501(
-    client: TestClient, path: str, payload: dict[str, object]
-) -> None:
-    assert client.post(path, json={}).status_code == 422
-    response = client.post(path, json=payload)
-    assert (response.status_code, response.json()["code"]) == (501, "NOT_IMPLEMENTED")
 
 
 def test_settings_reject_unsafe_values() -> None:

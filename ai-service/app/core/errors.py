@@ -1,7 +1,7 @@
 """Domain errors and their translation to HTTP.
 
 Every error body has the shape ``{"code": ..., "message": ...}``. NestJS relies on the
-status to decide whether to retry: 4xx is permanent, 5xx is temporary.
+status to decide whether to retry: 429 and 5xx are temporary, except 501; the rest is permanent.
 """
 
 import logging
@@ -47,9 +47,31 @@ class NoTextFoundError(ServiceError):
     code = "NO_TEXT_FOUND"
 
 
-class CapabilityNotImplementedError(ServiceError):
+class TextTooLongError(ServiceError):
+    status_code = 413
+    code = "TEXT_TOO_LONG"
+
+
+class AiNotConfiguredError(ServiceError):
+    """Missing or wrong key or model. Retrying does not help until somebody fixes it."""
+
     status_code = 501
-    code = "NOT_IMPLEMENTED"
+    code = "AI_NOT_CONFIGURED"
+
+
+class AiContentRejectedError(ServiceError):
+    status_code = 422
+    code = "AI_CONTENT_REJECTED"
+
+
+class AiRateLimitedError(ServiceError):
+    status_code = 429
+    code = "AI_RATE_LIMITED"
+
+
+class AiUnavailableError(ServiceError):
+    status_code = 503
+    code = "AI_UNAVAILABLE"
 
 
 def error_response(status_code: int, code: str, message: str) -> JSONResponse:

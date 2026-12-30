@@ -23,4 +23,5 @@ class ProcessDocumentResponse(BaseModel):
     document_id: str
     text_length: int = Field(gt=0, description="Characters of the cleaned text")
     page_count: int | None = Field(default=None, description="Only PDF has pages")
+    embedding_model: str = Field(description="Identifies the vectors that /embeddings returns")
     chunks: list[DocumentChunk] = Field(min_length=1)

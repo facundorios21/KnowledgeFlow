@@ -16,10 +16,16 @@ import {
 } from './schemas/document.schema';
 import { StorageProvider, STORAGE_PROVIDER } from './storage/storage-provider.interface';
 import { DocumentChunksService } from './chunks/document-chunks.service';
+import { RagService, ReadableDocument } from './rag/rag.service';
 import { FileValidationService } from './validators/file-validation.service';
 import { CreateDocumentDto } from './dto/create-document.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
 import { QueryDocumentsDto } from './dto/query-documents.dto';
+import {
+  AskDocumentResponseDto,
+  DocumentSourceDto,
+  SummarizeDocumentResponseDto,
+} from './dto/ask-document.dto';
 import {
   DocumentResponseDto,
   PaginatedDocumentsResponseDto,
@@ -47,6 +53,7 @@ export class DocumentsService {
     private readonly storageProvider: StorageProvider,
     private readonly fileValidationService: FileValidationService,
     private readonly documentChunksService: DocumentChunksService,
+    private readonly ragService: RagService,
     private readonly documentProcessingProducer: DocumentProcessingProducer,
     private readonly logger: CustomLoggerService,
   ) {}
@@ -222,43 +229,68 @@ export class DocumentsService {
     return this.mapToDto(doc);
   }
 
-  async summarize(id: string, user: UserContext): Promise<{ documentId: string; status: DocumentStatus; message: string }> {
-    const doc = await this.findEntityById(id);
-    this.checkPermission(doc, user);
-
-    if (doc.status !== DocumentStatus.READY) {
-      throw new BadRequestException(
-        `Cannot summarize document with status ${doc.status}. Document must be READY.`,
-      );
+  async summarize(id: string, user: UserContext): Promise<SummarizeDocumentResponseDto> {
+    const doc = await this.findReadyDocument(id, user);
+    if (doc.summary) {
+      return { documentId: id, summary: doc.summary };
     }
 
-    return {
-      documentId: id,
-      status: doc.status,
-      message: 'Document is ready for summarization via AI service',
-    };
+    const summary = await this.ragService.summarize(this.toReadable(doc));
+    // Not saved if the document started to be reprocessed meanwhile: its text may change
+    await this.documentModel
+      .updateOne({ _id: id, status: DocumentStatus.READY }, { summary })
+      .exec();
+    return { documentId: id, summary };
   }
 
-  async ask(id: string, question: string, user: UserContext): Promise<{ documentId: string; question: string; status: DocumentStatus; message: string }> {
-    if (!question || question.trim().length === 0) {
-      throw new BadRequestException('Question must not be empty');
-    }
+  async ask(
+    id: string,
+    question: string,
+    user: UserContext,
+  ): Promise<AskDocumentResponseDto> {
+    const doc = await this.findReadyDocument(id, user);
+    const result = await this.ragService.ask(question, [this.toReadable(doc)]);
+    return { documentId: id, question, ...result };
+  }
 
+  /** Semantic search. Like `findAll`, administrators search in every document. */
+  async search(
+    query: string,
+    limit: number | undefined,
+    user: UserContext,
+  ): Promise<DocumentSourceDto[]> {
+    return this.ragService.search(query, await this.findReadable(user), limit);
+  }
+
+  /** READY documents the user may read, limited to `ids` unless it is empty. */
+  async findReadable(user: UserContext, ids: string[] = []): Promise<ReadableDocument[]> {
+    const filter: FilterQuery<DocumentEntityDocument> = { status: DocumentStatus.READY };
+    if (user.role !== (UserRole.ADMIN as string)) {
+      filter.ownerId = user.id;
+    }
+    if (ids.length > 0) {
+      filter._id = { $in: ids };
+    }
+    const docs = await this.documentModel.find(filter).select('title').exec();
+    return docs.map((doc) => this.toReadable(doc));
+  }
+
+  private toReadable(doc: DocumentEntityDocument): ReadableDocument {
+    return { id: doc._id.toString(), title: doc.title };
+  }
+
+  private async findReadyDocument(
+    id: string,
+    user: UserContext,
+  ): Promise<DocumentEntityDocument> {
     const doc = await this.findEntityById(id);
     this.checkPermission(doc, user);
-
     if (doc.status !== DocumentStatus.READY) {
       throw new BadRequestException(
-        `Cannot query document with status ${doc.status}. Document must be READY.`,
+        `The document must be READY, and its status is ${doc.status}`,
       );
     }
-
-    return {
-      documentId: id,
-      question: question.trim(),
-      status: doc.status,
-      message: 'Document is ready for question-answering via RAG pipeline',
-    };
+    return doc;
   }
 
   private async findEntityById(id: string): Promise<DocumentEntityDocument> {
