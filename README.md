@@ -148,6 +148,8 @@ Para construir y levantar todos los servicios de infraestructura y aplicaciones:
 docker compose up --build
 ```
 
+Los archivos subidos se guardan en el volumen `knowledgeflow-backend-uploads` y sobreviven a recrear el contenedor o a un `docker compose down`. `docker compose down -v` borra todos los datos, incluidos esos archivos.
+
 ### Puertos Expuestos
 
 | Servicio | URL / Puerto | Descripción |
