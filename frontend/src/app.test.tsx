@@ -1,0 +1,114 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { errorText, ApiError } from './errors';
+import { formatSize } from './format';
+import { ChatPage } from './pages/ChatPage';
+import { DocumentsPage } from './pages/DocumentsPage';
+
+vi.mock('./auth', () => ({ getToken: () => Promise.resolve('token') }));
+
+const page = (data: object[]) => ({ data, total: data.length, page: 1, totalPages: 1 });
+const doc = { id: 'd1', title: 'Reglamento', status: 'READY', tags: [], size: 2048, createdAt: '2026-12-30T00:00:00Z' };
+const conversation = { id: 'c1', title: '¿Vacaciones?', documentIds: [], updatedAt: '' };
+const source = { documentId: 'd1', documentTitle: 'Reglamento', chunkId: 'k1', pageNumber: 3, content: 'Son 14 días.', relevance: 0.9 };
+
+type Route = (init: RequestInit) => [status: number, body: unknown];
+const routes: Record<string, Route> = {};
+const fetchMock = vi.fn((url: string, init: RequestInit) => {
+  const path = url.split('/api/v1/')[1]!.split('?')[0]!;
+  const [status, body] = routes[`${init.method} ${path}`]!(init);
+  return Promise.resolve(new Response(JSON.stringify(body), { status }));
+});
+
+const open = (path: string) =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/documentos" element={<DocumentsPage />} />
+          <Route path="/chat/:id?" element={<ChatPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchMock);
+  Element.prototype.scrollIntoView = vi.fn();
+  routes['GET documents'] = () => [200, page([doc])];
+  routes['GET conversations'] = () => [200, page([])];
+  routes['GET conversations/c1'] = () => [200, conversation];
+});
+afterEach(() => {
+  cleanup();
+  fetchMock.mockClear();
+});
+
+describe('chat', () => {
+  const message = (id: string, role: string, content: string, sources: object[] = []) => ({ id, role, content, sources });
+
+  it('shows the answer with its sources and continues the same conversation', async () => {
+    const sent: unknown[] = [];
+    routes['POST chat'] = ({ body }) => {
+      sent.push(JSON.parse(body as string));
+      const n = sent.length;
+      return [200, {
+        conversation,
+        userMessage: message(`u${n}`, 'USER', `pregunta ${n}`),
+        assistantMessage: message(`a${n}`, 'ASSISTANT', `respuesta ${n}`, n === 1 ? [source] : []),
+      }];
+    };
+    open('/chat?doc=d1');
+    await userEvent.type(screen.getByLabelText('Tu pregunta'), '¿Vacaciones?{Enter}');
+
+    expect(await screen.findByText('respuesta 1')).toBeTruthy();
+    expect(screen.getByText('1 fuente')).toBeTruthy();
+    expect(screen.getByText(/Son 14 días/)).toBeTruthy();
+
+    await userEvent.type(screen.getByLabelText('Tu pregunta'), '¿Y?{Enter}');
+    expect(await screen.findByText('Sin información suficiente')).toBeTruthy();
+    expect(sent).toEqual([
+      { message: '¿Vacaciones?', documentIds: ['d1'] },
+      { message: '¿Y?', conversationId: 'c1' },
+    ]);
+  });
+
+  it('gives the message back when it fails', async () => {
+    routes['POST chat'] = () => [503, { message: 'Gemini is temporarily unavailable' }];
+    open('/chat');
+    const box = screen.getByLabelText<HTMLTextAreaElement>('Tu pregunta');
+    await userEvent.type(box, 'hola{Enter}');
+    expect((await screen.findByRole('alert')).textContent).toContain('Gemini no está respondiendo');
+    expect(box.value).toBe('hola');
+  });
+});
+
+describe('documents', () => {
+  it('uploads every file even if one fails, and tells which', async () => {
+    let uploads = 0;
+    routes['POST documents'] = () =>
+      ++uploads === 1 ? [400, { message: 'Corrupted or invalid PDF file' }] : [201, doc];
+    open('/documentos');
+    await screen.findByText('Reglamento');
+    const files = ['a.pdf', 'b.pdf'].map((name) => new File(['x'], name, { type: 'application/pdf' }));
+    await userEvent.upload(screen.getByLabelText(/Subir documentos/), files);
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^a\.pdf: .*dañado/);
+    await vi.waitFor(() => expect(uploads).toBe(2));
+  });
+});
+
+it('explains errors in Spanish, without showing the internal text', () => {
+  expect(errorText(new ApiError(0, ''))).toContain('conectar');
+  expect(errorText(new ApiError(502, 'The Gemini quota was exceeded'))).toContain('cuota');
+  expect(errorText(new ApiError(500, 'Mongo exploded'))).toBe('Algo salió mal. Probá de nuevo.');
+});
+
+it('formats sizes', () => {
+  expect(formatSize(900)).toBe('900 B');
+  expect(formatSize(1.5 * 1024 * 1024)).toBe('1,5 MB');
+});

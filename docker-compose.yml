@@ -165,12 +165,12 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:3000
+        VITE_KEYCLOAK_URL: http://localhost:8080
+        VITE_KEYCLOAK_REALM: KnowledgeFlow
+        VITE_KEYCLOAK_CLIENT_ID: knowledgeflow-frontend
     container_name: knowledgeflow-frontend
-    environment:
-      VITE_API_URL: http://localhost:3000
-      VITE_KEYCLOAK_URL: http://localhost:8080
-      VITE_KEYCLOAK_REALM: KnowledgeFlow
-      VITE_KEYCLOAK_CLIENT_ID: knowledgeflow-frontend
     ports:
       - "5173:5173"
     networks:
