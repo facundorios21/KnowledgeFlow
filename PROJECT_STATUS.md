@@ -6,7 +6,7 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## Estado General
 
-* **Fase Actual:** `FASE 9 — Chat` (API completa; la interfaz se hace en la Fase 12)
+* **Fase Actual:** `FASE 12 — Frontend` (primera versión, adelantada a pedido; la Fase 10 queda para después)
 * **Progreso Global:** 10 / 18 fases implementadas (Fases 0 a 9).
 * **Fecha de Última Actualización:** 2026-12-30
 
@@ -115,7 +115,15 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 - [x] **Gestión:** `GET /conversations`, `GET`, `PATCH` y `DELETE /conversations/:id`, y `GET /conversations/:id/messages` paginado hacia atrás.
 - [x] **Docker:** El backend no podía guardar archivos dentro del contenedor. Ahora usa un volumen propio.
 - [x] **Testing:** 111 tests en `ai-service`, 103 unitarios y 21 E2E en `backend`. Probado además con todo en contenedores y Gemini real.
-- [ ] **Interfaz:** Fase 12.
+- [x] **Interfaz:** Incluida en la primera versión del frontend.
+
+### FASE 12 — Frontend (Primera versión)
+- [x] **Ingreso y registro:** Delegados a Keycloak con Authorization Code + PKCE. Los tokens solo viven en memoria.
+- [x] **Documentos:** Subida múltiple, búsqueda, filtro, estado actualizado, resumen, edición, reprocesamiento y borrado.
+- [x] **Chat:** Conversaciones, historial, elección de documentos, fuentes y aviso cuando falta información.
+- [x] **Docker:** `docker compose up --build` levanta los siete servicios.
+- [x] **Testing:** 5 tests con Vitest y recorrido completo en el navegador, con Keycloak y Gemini reales.
+- [ ] **Pendiente:** Panel de inicio, búsqueda por significado, administración y WebSockets.
 
 ---
 
@@ -123,7 +131,7 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 - [ ] **FASE 10 — Agent:** Agente autónomo con llamadas a herramientas (Tool Calling).
 - [ ] **FASE 11 — AI Security:** Protección contra prompt injection, filtración de datos y rate limiting de IA.
-- [ ] **FASE 12 — Frontend:** SPA en React (Vite + TS) para gestión documental y chat con fuentes.
+- [ ] **FASE 12 — Frontend:** Panel de inicio, búsqueda por significado, administración y WebSockets.
 - [ ] **FASE 13 — Testing:** Cobertura exhaustiva (unit, integration, e2e, AI evaluation).
 - [ ] **FASE 14 — Docker & Production Hardening:** Optimización de imágenes de producción y redes.
 - [ ] **FASE 15 — CI/CD:** GitHub Actions workflows para linting, typecheck, testing y docker builds.
@@ -172,7 +180,7 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 * `ExactVectorStore` compara la pregunta con todos los fragmentos permitidos: el tiempo crece con la cantidad de documentos.
 * Un documento largo puede agotar la cuota gratuita de Gemini y quedar en `FAILED`. Al reprocesarlo sigue desde donde quedó.
 * Al borrar un documento, las conversaciones conservan los fragmentos citados. Se eliminan al borrar la conversación.
-* `docker compose up` sin indicar servicios falla hasta que exista el `Dockerfile` de `frontend`.
+* Las pantallas de ingreso de Keycloak están en inglés.
 * No hay rate limiting propio sobre los endpoints de IA (Fase 11).
 * De los DOCX no se leen encabezados, pies de página ni notas al pie.
 * Los documentos que quedaron en `READY` antes de la Fase 7 no tienen embeddings: hay que reprocesarlos con `POST /documents/:id/process`.
