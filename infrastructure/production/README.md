@@ -29,7 +29,13 @@ Hace falta un servidor con Docker y Compose, 4 GB de memoria, los puertos 80 y 4
      exec -T keycloak bash -s USUARIO < infrastructure/production/make-admin.sh
    ```
 
-Para actualizar: hacer una copia de seguridad, traer los cambios con `git pull` y repetir el paso 2.
+4. Revisar desde afuera que responda y que no muestre de más:
+
+   ```bash
+   bash infrastructure/production/check.sh DOMINIO
+   ```
+
+Para actualizar: hacer una copia de seguridad, traer los cambios con `git pull` y repetir los pasos 2 y 4.
 
 `MONGO_*_PASSWORD` y `KEYCLOAK_*_PASSWORD` se aplican solo la primera vez, cuando se crean los datos. Cambiarlas después en el archivo no cambia las de las bases, y los servicios dejan de conectarse.
 

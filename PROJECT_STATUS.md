@@ -6,8 +6,8 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## Estado General
 
-* **Fase Actual:** `FASE 14 — Docker`
-* **Progreso Global:** 15 / 18 fases implementadas (Fases 0 a 14).
+* **Fase Actual:** `FASE 15 — CI/CD`
+* **Progreso Global:** 16 / 18 fases implementadas (Fases 0 a 15).
 * **Fecha de Última Actualización:** 2026-12-30
 
 ---
@@ -158,11 +158,16 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 - [x] **Correcciones de cuentas:** El primer ingreso de un usuario daba 401 en los pedidos simultáneos. Y quien se registraba con un email que otro había dejado de usar heredaba su cuenta: ahora solo se vincula si Keycloak verificó el email, y un cambio de email se copia a la aplicación.
 - [x] **Testing:** 156 unitarios y 50 E2E en `backend`, y recorrido en el navegador de una instalación de producción aparte.
 
+### FASE 15 — CI/CD (Implementada)
+- [x] **En cada pull request y en `master` (`.github/workflows/ci.yml`):** Lint, tipos, tests unitarios y E2E, y build del frontend. No usa claves reales.
+- [x] **Docker:** Construye las imágenes, levanta la instalación de producción desde cero, la revisa por HTTPS, y copia y restaura los datos.
+- [x] **Revisión de una instalación (`infrastructure/production/check.sh`):** El mismo control sirve para un servidor real.
+- El despliegue es manual, con la guía de `infrastructure/production/`: todavía no hay un servidor.
+
 ---
 
 ## 2. Funcionalidades Pendientes (Próximas Fases)
 
-- [ ] **FASE 15 — CI/CD:** GitHub Actions workflows para linting, typecheck, testing y docker builds.
 - [ ] **FASE 16 — Observability:** Logs estructurados, métricas de latencia y monitoreo de costos LLM.
 - [ ] **FASE 17 — Finalization:** Auditoría final, datos de prueba y release.
 
@@ -226,11 +231,11 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## 5. Próximo Paso Inmediato (Punto de Continuación para Agentes)
 
-* **Siguiente Fase a Implementar:** **`FASE 15 — CI/CD`** (definida en `plan.md`).
-* **Alcance de la Fase 15:** el CI ya corre lint, tipos, tests y E2E. Falta construir y revisar las imágenes de Docker.
+* **Siguiente Fase a Implementar:** **`FASE 16 — Observability`** (definida en `plan.md`).
+* **Alcance de la Fase 16:** logs estructurados, métricas, uso de la IA, latencia y errores.
 * **Cómo retomar en otra máquina:**
   1. Clonar el repositorio y copiar `.env.example` a `.env`, con tu `GEMINI_API_KEY`.
   2. Backend: `cd backend && npm install && npm test`.
   3. AI service: seguir `ai-service/README.md` y ejecutar `pytest`.
   4. Tests E2E: `docker compose up -d --build keycloak-db keycloak mongodb redis ai-service` y luego `cd backend && npm run test:e2e`.
-  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 15"*.
+  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 16"*.

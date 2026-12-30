@@ -140,3 +140,42 @@ jobs:
       - name: Tests
         if: ${{ !cancelled() }}
         run: pytest
+
+  production:
+    name: Instalación de producción (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE: docker compose -f docker-compose.prod.yml --env-file .env.production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Claves de un solo uso. La de Gemini es falsa: acá no se le pregunta nada.
+      - name: Crear la configuración
+        run: |
+          sed -E "s/^DOMAIN=.*/DOMAIN=localhost/; s/^GEMINI_API_KEY=.*/GEMINI_API_KEY=ci/" \
+            .env.production.example | while IFS= read -r line; do
+              [[ "$line" =~ ^[A-Z_]+=$ ]] && line="$line$(openssl rand -hex 32)"
+              echo "$line"
+            done > .env.production
+
+      - name: Construir las imágenes
+        run: $COMPOSE build
+
+      - name: Levantar todo
+        run: $COMPOSE up -d --wait --wait-timeout 300
+
+      - name: Revisar la instalación desde afuera
+        run: bash infrastructure/production/check.sh localhost
+
+      - name: Copiar y restaurar los datos
+        run: |
+          bash infrastructure/production/backup.sh
+          bash infrastructure/production/restore.sh backups/*
+          bash infrastructure/production/check.sh localhost
+
+      - name: Mostrar los logs de los servicios si algo falló
+        if: ${{ failure() }}
+        run: $COMPOSE logs --tail 100
