@@ -54,8 +54,13 @@ export class DocumentSourceDto {
   @ApiProperty({ example: 'Manual de Ciberseguridad' })
   documentTitle!: string;
 
-  @ApiProperty({ example: '65f123456789abcdef012399' })
-  chunkId!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '65f123456789abcdef012399',
+    description: 'Null if the source is the whole document, as the agent may cite',
+  })
+  chunkId!: string | null;
 
   @ApiProperty({ type: Number, nullable: true, example: 3, description: 'PDF only' })
   pageNumber!: number | null;
@@ -63,8 +68,13 @@ export class DocumentSourceDto {
   @ApiProperty({ example: 'El acceso remoto requiere VPN y doble factor.' })
   content!: string;
 
-  @ApiProperty({ example: 0.87, description: 'Cosine similarity with the text searched' })
-  relevance!: number;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 0.87,
+    description: 'Cosine similarity with the text searched',
+  })
+  relevance!: number | null;
 }
 
 export class AskDocumentResponseDto {

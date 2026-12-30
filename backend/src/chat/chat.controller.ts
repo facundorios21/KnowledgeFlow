@@ -34,6 +34,7 @@ import {
 } from './dto/chat.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { UserContext } from '../documents/documents.service';
+import { RateLimit } from '../rate-limit/rate-limit.decorator';
 
 @ApiTags('Chat')
 @ApiBearerAuth('JWT')
@@ -42,6 +43,7 @@ export class ChatController {
   constructor(private readonly chatService: ChatService) {}
 
   @Post('chat')
+  @RateLimit('ai')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Send a message and get the answer',

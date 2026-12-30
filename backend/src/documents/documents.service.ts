@@ -34,6 +34,13 @@ import { UserRole } from '../common/decorators/roles.decorator';
 import { CustomLoggerService } from '../common/logger/custom-logger.service';
 import { DocumentProcessingProducer } from '../queues/producers/document-processing.producer';
 
+/** What the agent can know of a document without reading it. */
+export interface LibraryDocument extends ReadableDocument {
+  description: string;
+  tags: string[];
+  createdAt: Date;
+}
+
 export interface UserContext {
   id: string;
   role: string;
@@ -263,7 +270,7 @@ export class DocumentsService {
   }
 
   /** READY documents the user may read, limited to `ids` unless it is empty. */
-  async findReadable(user: UserContext, ids: string[] = []): Promise<ReadableDocument[]> {
+  async findReadable(user: UserContext, ids: string[] = []): Promise<LibraryDocument[]> {
     const filter: FilterQuery<DocumentEntityDocument> = { status: DocumentStatus.READY };
     if (user.role !== (UserRole.ADMIN as string)) {
       filter.ownerId = user.id;
@@ -271,8 +278,13 @@ export class DocumentsService {
     if (ids.length > 0) {
       filter._id = { $in: ids };
     }
-    const docs = await this.documentModel.find(filter).select('title').exec();
-    return docs.map((doc) => this.toReadable(doc));
+    const docs = await this.documentModel.find(filter).select('title description tags createdAt').exec();
+    return docs.map((doc) => ({
+      ...this.toReadable(doc),
+      description: doc.description,
+      tags: doc.tags,
+      createdAt: doc.createdAt!,
+    }));
   }
 
   private toReadable(doc: DocumentEntityDocument): ReadableDocument {

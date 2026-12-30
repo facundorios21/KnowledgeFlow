@@ -4,6 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, Types } from 'mongoose';
 
 import {
+  ChatMode,
   ChatResponseDto,
   ConversationDto,
   MessageDto,
@@ -15,9 +16,10 @@ import {
 } from './dto/chat.dto';
 import { ConversationDocument, ConversationEntity } from './schemas/conversation.schema';
 import { MessageDocument, MessageEntity, MessageRole } from './schemas/message.schema';
+import { AgentService } from '../agent/agent.service';
 import { HistoryMessage } from '../ai/ai.types';
-import { DocumentsService, UserContext } from '../documents/documents.service';
-import { RagService, ReadableDocument } from '../documents/rag/rag.service';
+import { DocumentsService, LibraryDocument, UserContext } from '../documents/documents.service';
+import { RagService } from '../documents/rag/rag.service';
 
 const MAX_TITLE_LENGTH = 80;
 
@@ -34,6 +36,7 @@ export class ChatService {
     private readonly messageModel: Model<MessageDocument>,
     private readonly documentsService: DocumentsService,
     private readonly ragService: RagService,
+    private readonly agentService: AgentService,
   ) {
     this.historyMessages = configService.getOrThrow<number>('chat.historyMessages');
   }
@@ -54,11 +57,10 @@ export class ChatService {
     }
 
     const history = existing ? await this.getHistory(existing._id) : [];
-    const { answered, answer, sources } = await this.ragService.ask(
-      dto.message,
-      documents,
-      history,
-    );
+    const { answered, answer, sources } =
+      dto.mode === ChatMode.AGENT
+        ? await this.agentService.run(dto.message, documents, history, user)
+        : await this.ragService.ask(dto.message, documents, history);
 
     const conversation = existing
       ? await this.touch(existing._id)
@@ -151,7 +153,7 @@ export class ChatService {
   private async findDocumentsForNew(
     ids: string[],
     user: UserContext,
-  ): Promise<ReadableDocument[]> {
+  ): Promise<LibraryDocument[]> {
     const documents = await this.documentsService.findReadable(user, ids);
     if (ids.length > 0 && documents.length < ids.length) {
       // Does not say which, nor whether it belongs to another user

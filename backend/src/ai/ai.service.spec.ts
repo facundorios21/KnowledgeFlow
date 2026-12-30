@@ -153,6 +153,17 @@ describe('AiService', () => {
   });
 
   it.each([
+    ['neither tools nor an answer', { toolCalls: [], modelParts: [], answer: null }],
+    ['a call without id', { toolCalls: [{ name: 'x', args: {} }], modelParts: [], answer: null }],
+  ])('rejects an agent turn with %s', async (_, body) => {
+    respond(200, body);
+    const input = { message: 'x', history: [], steps: [], sourceCount: 0, mustAnswer: false };
+    await expect(createService().agentStep(input)).rejects.toThrow(
+      'AI service returned an invalid response',
+    );
+  });
+
+  it.each([
     ['fewer vectors than texts', { model: 'm', embeddings: [] }],
     ['an empty vector', { model: 'm', embeddings: [[]] }],
     ['something that is not a number', { model: 'm', embeddings: [[null]] }],

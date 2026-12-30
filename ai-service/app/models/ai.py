@@ -1,6 +1,6 @@
 """Contracts of the endpoints that call Gemini."""
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
@@ -53,6 +53,45 @@ class RewriteQuestionRequest(ApiModel):
 
 class RewriteQuestionResponse(ApiModel):
     question: str = Field(description="Understood without the conversation")
+
+
+class AgentToolCall(ApiModel):
+    id: str
+    name: str
+    args: dict[str, Any]
+
+
+class AgentToolResult(ApiModel):
+    id: str
+    name: str
+    response: dict[str, Any]
+
+
+class AgentStep(ApiModel):
+    model_parts: list[dict[str, Any]] = Field(min_length=1, description="As they were received")
+    results: list[AgentToolResult] = Field(min_length=1)
+
+
+class AgentStepRequest(ApiModel):
+    message: str = Field(min_length=1, max_length=MAX_QUESTION_LENGTH)
+    history: list[HistoryMessage] = Field(default=[], max_length=50)
+    steps: list[AgentStep] = Field(default=[], max_length=20)
+    source_count: int = Field(default=0, ge=0, description="Sources numbered so far, from 1")
+    must_answer: bool = Field(default=False, description="No more tools: answer now")
+
+
+class AgentAnswer(ApiModel):
+    answered: bool
+    answer: str
+    citations: list[int]
+
+
+class AgentStepResponse(ApiModel):
+    """Either tool calls to run, with the parts to send back, or the final answer."""
+
+    tool_calls: list[AgentToolCall] = Field(default=[])
+    model_parts: list[dict[str, Any]] = Field(default=[])
+    answer: AgentAnswer | None = None
 
 
 class SummarizeRequest(ApiModel):

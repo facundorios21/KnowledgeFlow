@@ -116,6 +116,43 @@ describe('Chat Module (E2E)', () => {
     ]);
   });
 
+  it('lets the agent use its tools, inside the documents of the conversation', async () => {
+    const parts = [{ functionCall: { id: '1' }, thoughtSignature: 'firma' }];
+    const step = jest
+      .spyOn(app.get(AiService, { strict: false }), 'agentStep')
+      .mockResolvedValueOnce({
+        toolCalls: [
+          { id: '1', name: 'list_documents', args: {} },
+          { id: '2', name: 'get_document', args: { documentId } },
+          { id: '3', name: 'get_document', args: { documentId: '65f123456789abcdef012345' } },
+        ],
+        modelParts: parts,
+        answer: null,
+      })
+      .mockResolvedValueOnce({
+        toolCalls: [],
+        modelParts: [],
+        answer: { answered: true, answer: 'Trata de vacaciones', citations: [2] },
+      });
+    const conversation = await call('post', 'chat')
+      .send({ message: '¿De qué trata?', documentIds: [documentId], mode: 'AGENT' })
+      .expect(200);
+
+    const { steps, sourceCount } = step.mock.calls[1][0];
+    expect(sourceCount).toBe(2);
+    expect(steps[0].modelParts).toEqual(parts);
+    expect(steps[0].results.map(({ response }) => response)).toMatchObject([
+      { total: 1, documents: [{ source: 1, documentId }] },
+      { source: 2, text: 'Hay 14 días de vacaciones.', complete: true },
+      { error: 'That document does not exist' },
+    ]);
+    expect(conversation.body.assistantMessage).toMatchObject({
+      content: 'Trata de vacaciones',
+      sources: [{ documentId, chunkId: null, content: 'Hay 14 días de vacaciones.' }],
+    });
+    await call('delete', `conversations/${conversation.body.conversation.id}`).expect(204);
+  });
+
   it('returns the history with its sources, in pages', async () => {
     const latest = await call('get', `conversations/${conversationId}/messages?limit=3`);
     expect(latest.body.hasMore).toBe(true);

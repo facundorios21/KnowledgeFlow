@@ -46,6 +46,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   fetchMock.mockClear();
+  localStorage.clear();
 });
 
 describe('chat', () => {
@@ -69,11 +70,12 @@ describe('chat', () => {
     expect(screen.getByText('1 fuente')).toBeTruthy();
     expect(screen.getByText(/Son 14 días/)).toBeTruthy();
 
+    await userEvent.click(screen.getByLabelText(/Modo agente/));
     await userEvent.type(screen.getByLabelText('Tu pregunta'), '¿Y?{Enter}');
     expect(await screen.findByText('Sin información suficiente')).toBeTruthy();
     expect(sent).toEqual([
-      { message: '¿Vacaciones?', documentIds: ['d1'] },
-      { message: '¿Y?', conversationId: 'c1' },
+      { message: '¿Vacaciones?', mode: 'RAG', documentIds: ['d1'] },
+      { message: '¿Y?', mode: 'AGENT', conversationId: 'c1' },
     ]);
   });
 
@@ -105,6 +107,11 @@ describe('documents', () => {
 it('explains errors in Spanish, without showing the internal text', () => {
   expect(errorText(new ApiError(0, ''))).toContain('conectar');
   expect(errorText(new ApiError(502, 'The Gemini quota was exceeded'))).toContain('cuota');
+  const limited = (seconds: number) =>
+    errorText(new ApiError(429, `Rate limit reached. Try again in ${seconds} seconds`));
+  expect(limited(20)).toContain('en 20 segundos');
+  expect(limited(600)).toContain('en 10 minutos');
+  expect(limited(40_000)).toContain('en 12 horas');
   expect(errorText(new ApiError(500, 'Mongo exploded'))).toBe('Algo salió mal. Probá de nuevo.');
 });
 

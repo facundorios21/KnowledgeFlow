@@ -16,6 +16,8 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { HealthModule } from './health/health.module';
 import { DocumentsModule } from './documents/documents.module';
 import { ChatModule } from './chat/chat.module';
+import { RateLimitGuard } from './rate-limit/rate-limit.guard';
+import { RateLimitModule } from './rate-limit/rate-limit.module';
 import { QueuesModule } from './queues/queues.module';
 
 @Module({
@@ -42,6 +44,7 @@ import { QueuesModule } from './queues/queues.module';
     QueuesModule,
     DocumentsModule,
     ChatModule,
+    RateLimitModule,
   ],
   providers: [
     CustomLoggerService,
@@ -52,6 +55,11 @@ import { QueuesModule } from './queues/queues.module';
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
+    },
+    {
+      // Last one: it needs the user
+      provide: APP_GUARD,
+      useClass: RateLimitGuard,
     },
     {
       provide: APP_FILTER,

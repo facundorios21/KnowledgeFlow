@@ -7,7 +7,7 @@ SPA en React, TypeScript y Vite. Primera versión de la Fase 12: ingreso, docume
 | Bienvenida | Ingreso y registro, que resuelve Keycloak (Authorization Code + PKCE) |
 | Documentos | Subida, búsqueda por texto, filtro por estado y actualización mientras se procesan |
 | Detalle | Datos, resumen, edición, reprocesamiento y borrado |
-| Chat | Conversaciones, historial, elección de documentos y fuentes de cada respuesta |
+| Chat | Conversaciones, historial, elección de documentos, fuentes de cada respuesta y modo agente |
 
 Los tokens solo viven en memoria. Al recargar, la sesión de Keycloak entrega otros. La interfaz habla únicamente con NestJS y Keycloak, nunca con Gemini ni con `ai-service`.
 

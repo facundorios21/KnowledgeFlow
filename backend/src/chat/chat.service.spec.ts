@@ -3,8 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { Model, Types } from 'mongoose';
 
 import { ChatService } from './chat.service';
+import { ChatMode } from './dto/chat.dto';
 import { ConversationDocument } from './schemas/conversation.schema';
 import { MessageDocument, MessageRole } from './schemas/message.schema';
+import { AgentService } from '../agent/agent.service';
 import { DocumentsService } from '../documents/documents.service';
 import { RagService } from '../documents/rag/rag.service';
 
@@ -28,6 +30,7 @@ describe('ChatService', () => {
   const messageModel = { find: jest.fn(), insertMany: jest.fn() };
   const documentsService = { findReadable: jest.fn() };
   const rag = { ask: jest.fn() };
+  const agent = { run: jest.fn() };
 
   const createService = (historyMessages = 6) =>
     new ChatService(
@@ -36,6 +39,7 @@ describe('ChatService', () => {
       messageModel as unknown as Model<MessageDocument>,
       documentsService as unknown as DocumentsService,
       rag as unknown as RagService,
+      agent as unknown as AgentService,
     );
 
   /** As the database returns them: newest first. */
@@ -98,6 +102,17 @@ describe('ChatService', () => {
         { role: 'assistant', content: '14 días' },
       ]);
       expect(conversationModel.create).not.toHaveBeenCalled();
+    });
+
+    it('lets the agent answer only when it is asked for', async () => {
+      agent.run.mockResolvedValue({ answered: true, answer: 'del agente', sources: [] });
+      const result = await createService().send(
+        { message: 'Resumí todo', mode: ChatMode.AGENT },
+        user,
+      );
+      expect(agent.run).toHaveBeenCalledWith('Resumí todo', documents, [], user);
+      expect(rag.ask).not.toHaveBeenCalled();
+      expect(result.assistantMessage.content).toBe('del agente');
     });
 
     it('can work without history', async () => {

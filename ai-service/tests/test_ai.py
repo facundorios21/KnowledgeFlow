@@ -308,7 +308,9 @@ def test_does_not_pay_for_texts_over_the_limit(ai: TestClient, gemini: FakeGemin
     assert gemini.requests == []
 
 
-@pytest.mark.parametrize("path", ["/embeddings", "/chat", "/rewrite-question", "/summarize"])
+@pytest.mark.parametrize(
+    "path", ["/embeddings", "/chat", "/rewrite-question", "/agent/step", "/summarize"]
+)
 def test_validates_the_input(ai: TestClient, path: str) -> None:
     assert ai.post(path, json={}).status_code == 422
 

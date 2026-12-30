@@ -1,16 +1,9 @@
-import {
-  BadGatewayException,
-  ConflictException,
-  HttpException,
-  Inject,
-  Injectable,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import { AiService } from '../../ai/ai.service';
-import { AiServiceError } from '../../ai/ai-service.error';
 import { HistoryMessage } from '../../ai/ai.types';
+import { callAi } from '../../ai/call-ai';
 import { DocumentChunksService } from '../chunks/document-chunks.service';
 import { DocumentSourceDto } from '../dto/ask-document.dto';
 import { VECTOR_STORE, VectorStore } from '../vector-store/vector-store.interface';
@@ -20,6 +13,9 @@ export interface ReadableDocument {
   id: string;
   title: string;
 }
+
+/** A source that is one of the stored chunks. */
+export type FragmentSource = DocumentSourceDto & { chunkId: string };
 
 export interface RagAnswer {
   answered: boolean;
@@ -50,11 +46,11 @@ export class RagService {
     text: string,
     documents: ReadableDocument[],
     topK = this.topK,
-  ): Promise<DocumentSourceDto[]> {
+  ): Promise<FragmentSource[]> {
     if (documents.length === 0) {
       return []; // nothing to search: do not pay for the embedding
     }
-    const { model, embeddings } = await this.callAi(() =>
+    const { model, embeddings } = await callAi(() =>
       this.aiService.embed([text], 'query'),
     );
     const matches = await this.vectorStore.search({
@@ -83,7 +79,7 @@ export class RagService {
   ): Promise<RagAnswer> {
     const question =
       history.length > 0
-        ? await this.callAi(() => this.aiService.rewriteQuestion(message, history))
+        ? await callAi(() => this.aiService.rewriteQuestion(message, history))
         : message;
     const found = await this.search(question, documents);
     if (found.length === 0) {
@@ -94,7 +90,7 @@ export class RagService {
       );
     }
 
-    const { answered, answer, citedChunkIds } = await this.callAi(() =>
+    const { answered, answer, citedChunkIds } = await callAi(() =>
       this.aiService.answer(
         question,
         found.map(({ chunkId, documentTitle, content }) => ({
@@ -118,23 +114,6 @@ export class RagService {
         'The document has no extracted text. Reprocess it and try again.',
       );
     }
-    return this.callAi(() => this.aiService.summarize(document.title, text));
-  }
-
-  private async callAi<T>(call: () => Promise<T>): Promise<T> {
-    try {
-      return await call();
-    } catch (error) {
-      if (error instanceof AiServiceError) {
-        throw this.toHttpException(error);
-      }
-      throw error;
-    }
-  }
-
-  private toHttpException(error: AiServiceError): HttpException {
-    return error.retryable
-      ? new ServiceUnavailableException(error.message, { cause: error })
-      : new BadGatewayException(error.message, { cause: error });
+    return callAi(() => this.aiService.summarize(document.title, text));
   }
 }

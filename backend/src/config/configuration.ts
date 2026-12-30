@@ -33,6 +33,15 @@ export default () => ({
     chunkOverlap: parseInt(process.env.CHUNK_OVERLAP || '50', 10),
     topK: parseInt(process.env.TOP_K || '5', 10),
   },
+  rateLimit: {
+    apiPerMinute: parseInt(process.env.RATE_LIMIT_API_PER_MINUTE || '300', 10),
+    aiPerMinute: parseInt(process.env.RATE_LIMIT_AI_PER_MINUTE || '10', 10),
+    aiPerDay: parseInt(process.env.RATE_LIMIT_AI_PER_DAY || '200', 10),
+    uploadsPerHour: parseInt(process.env.RATE_LIMIT_UPLOADS_PER_HOUR || '30', 10),
+  },
+  agent: {
+    maxSteps: parseInt(process.env.AGENT_MAX_STEPS || '4', 10),
+  },
   chat: {
     historyMessages: parseInt(process.env.CHAT_HISTORY_MESSAGES || '6', 10),
   },
