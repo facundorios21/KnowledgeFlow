@@ -1,0 +1,86 @@
+/* The colors, type and controls are those of frontend/src/styles.css. Change both together. */
+@font-face {
+  font-family: 'Inter Variable';
+  src: url('../fonts/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #14171c);
+  --panel: light-dark(#e6eaee, #1e2329);
+  --ink: light-dark(#14171c, #eef1f4);
+  --soft: light-dark(#535d69, #a5afba);
+  --line: light-dark(#c3cbd3, #3a424c);
+  --action: light-dark(#14171c, #eef1f4);
+  --on-action: light-dark(#ffffff, #14171c);
+  --mark: light-dark(#ffe45c, #6b5a00);
+  --bad: light-dark(#b3201a, #ff8f88);
+  --bad-bg: light-dark(#fdeceb, #3a1c1b);
+  --good: light-dark(#0b6b45, #6fd3a6);
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 'Inter Variable', system-ui, sans-serif; }
+h1 { margin: 28px 0 20px; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+h2 { margin: 0 0 8px; font-size: 20px; }
+a { color: inherit; }
+mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 0.12em; }
+:focus-visible { outline: 3px solid light-dark(#2a63f6, #8fb0ff); outline-offset: 2px; }
+.muted { color: var(--soft); font-size: 14px; }
+.brand { margin: 0; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
+
+.shell { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; background: linear-gradient(90deg, var(--bg) 50%, var(--panel) 50%); }
+main { align-self: center; width: 100%; max-width: 620px; padding: 40px clamp(20px, 6vw, 90px); }
+
+button, .button, input[type='submit'] { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-weight: 550; text-decoration: none; cursor: pointer; }
+button:hover, .button:hover, input[type='submit']:hover { border-color: var(--ink); }
+:disabled { opacity: 0.5; cursor: default; }
+.primary, input[type='submit'].primary { background: var(--action); color: var(--on-action); border-color: var(--action); }
+.block { width: 100%; }
+
+input, select, textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: inherit; font: inherit; }
+input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; min-height: 0; flex: none; margin: 0; accent-color: var(--ink); }
+input[aria-invalid='true'] { border-color: var(--bad); }
+.field { margin-bottom: 16px; }
+.field label { font-weight: 550; }
+.field > label, .with-toggle { display: flex; }
+.field > label { margin-bottom: 4px; }
+.field > div:not(#kc-form-options) > label { display: inline-block; margin-bottom: 4px; }
+.field-error { display: block; margin-top: 4px; color: var(--bad); font-size: 14px; }
+.checkbox label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; cursor: pointer; }
+
+.with-toggle { position: relative; }
+.with-toggle input { padding-right: 52px; }
+.toggle { position: absolute; inset: 0 0 0 auto; width: 44px; padding: 0; border-color: transparent; background: none; color: var(--soft); }
+.toggle:hover { border-color: transparent; color: var(--ink); }
+.eye { width: 22px; height: 22px; background: currentColor; mask: var(--eye) center / contain no-repeat; --eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E"); }
+.eye.off { --eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M4 3l16 18'/%3E%3C/svg%3E"); }
+
+.options { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.options #kc-form-buttons { flex-basis: 100%; }
+/* Keycloak writes "back to login" before the button; it reads better after it */
+#kc-register-form .field:has(#kc-form-buttons), #kc-reset-password-form .options { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+#kc-register-form #kc-form-options, #kc-reset-password-form #kc-form-options { order: 1; }
+
+.notice { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--panel); }
+.notice.error { background: var(--bad-bg); color: var(--bad); }
+.notice.success { color: var(--good); }
+.info { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--soft); }
+.info a { color: var(--ink); font-weight: 600; }
+.attempted, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 20px; overflow-wrap: anywhere; }
+#kc-social-providers ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+#kc-totp-settings { padding-left: 20px; }
+#kc-totp-secret-qr-code { max-width: 100%; background: #fff; }
+
+.sample { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; gap: 18px; margin: 0; padding: 40px clamp(20px, 6vw, 90px); background: var(--panel); overflow: hidden; }
+.bubble { align-self: flex-end; margin: 0; max-width: 85%; padding: 10px 16px; border-radius: 16px 16px 4px 16px; background: var(--bg); }
+.reply { margin: 0; font-size: 20px; font-weight: 600; }
+blockquote { margin: 10px 0 0; padding: 14px 16px; border-radius: 8px; background: var(--bg); font-size: 15px; }
+blockquote footer { margin-top: 8px; font-size: 14px; color: var(--soft); }
+.sample figcaption { font-size: 14px; color: var(--soft); }
+
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr); background: none; }
+  main { align-self: start; max-width: none; padding: 28px 20px 40px; }
+  .sample { display: none; }
+}
