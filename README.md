@@ -182,7 +182,7 @@ docker compose up --build
 - [x] **FASE 7:** Embeddings & Vector Storage.
 - [x] **FASE 8:** Pipeline RAG con citación de fuentes.
 - [x] **FASE 9:** Chat & Conversaciones contextuales (API; la interfaz llega con la Fase 12).
-- [ ] **FASE 10:** Agente Autónomo con Tool Calling.
+- [x] **FASE 10:** Agente Autónomo con Tool Calling.
 - [ ] **FASE 11:** AI Security & Defensas contra Prompt Injection.
 - [ ] **FASE 12:** Frontend en React. Primera versión lista: ingreso, documentos y chat. Faltan panel de inicio, administración y WebSockets.
 - [ ] **FASE 13:** Testing Integral (Jest, Pytest, AI evaluations).

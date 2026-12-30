@@ -12,6 +12,7 @@ import { api, type Conversation, type Message, type MessagesPage } from '../api'
 import { ConfirmDelete, ErrorNote } from '../components';
 
 const MAX_LENGTH = 4000;
+const AGENT_KEY = 'knowledgeflow.agent';
 
 export function ChatPage() {
   const { id } = useParams();
@@ -104,6 +105,7 @@ function Thread({ id }: { id?: string }) {
   const preselected = params.get('doc');
   const [scope, setScope] = useState<string[]>(preselected ? [preselected] : []);
   const [draft, setDraft] = useState('');
+  const [agent, setAgent] = useState(() => localStorage.getItem(AGENT_KEY) === 'on');
   const end = useRef<HTMLDivElement>(null);
 
   const conversation = useQuery({
@@ -121,9 +123,11 @@ function Thread({ id }: { id?: string }) {
 
   const send = useMutation({
     mutationFn: (message: string) =>
-      api.sendMessage(
-        id ? { message, conversationId: id } : { message, documentIds: scope },
-      ),
+      api.sendMessage({
+        message,
+        mode: agent ? 'AGENT' : 'RAG',
+        ...(id ? { conversationId: id } : { documentIds: scope }),
+      }),
     onSuccess: (reply) => {
       const added = [reply.userMessage, reply.assistantMessage];
       queryClient.setQueryData<InfiniteData<MessagesPage, string | undefined>>(
@@ -222,6 +226,17 @@ function Thread({ id }: { id?: string }) {
         <button className="primary" disabled={!draft.trim() || send.isPending}>
           Enviar
         </button>
+        <label className="agent">
+          <input
+            type="checkbox"
+            checked={agent}
+            onChange={(event) => {
+              setAgent(event.target.checked);
+              localStorage.setItem(AGENT_KEY, event.target.checked ? 'on' : 'off');
+            }}
+          />
+          Modo agente: busca en varios pasos, lista y resume documentos. Tarda más.
+        </label>
       </form>
     </main>
   );
@@ -258,8 +273,8 @@ export function MessageItem({ message }: { message: Message }) {
         <summary>
           {message.sources.length === 1 ? '1 fuente' : `${message.sources.length} fuentes`}
         </summary>
-        {message.sources.map((source) => (
-          <blockquote key={source.chunkId}>
+        {message.sources.map((source, index) => (
+          <blockquote key={index}>
             {source.content}
             <footer>
               <Link to={`/documentos/${source.documentId}`}>{source.documentTitle}</Link>

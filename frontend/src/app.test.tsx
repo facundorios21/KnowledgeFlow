@@ -46,6 +46,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   fetchMock.mockClear();
+  localStorage.clear();
 });
 
 describe('chat', () => {
@@ -69,11 +70,12 @@ describe('chat', () => {
     expect(screen.getByText('1 fuente')).toBeTruthy();
     expect(screen.getByText(/Son 14 días/)).toBeTruthy();
 
+    await userEvent.click(screen.getByLabelText(/Modo agente/));
     await userEvent.type(screen.getByLabelText('Tu pregunta'), '¿Y?{Enter}');
     expect(await screen.findByText('Sin información suficiente')).toBeTruthy();
     expect(sent).toEqual([
-      { message: '¿Vacaciones?', documentIds: ['d1'] },
-      { message: '¿Y?', conversationId: 'c1' },
+      { message: '¿Vacaciones?', mode: 'RAG', documentIds: ['d1'] },
+      { message: '¿Y?', mode: 'AGENT', conversationId: 'c1' },
     ]);
   });
 

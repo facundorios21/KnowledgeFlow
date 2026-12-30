@@ -36,10 +36,11 @@ export interface Conversation {
 export interface Source {
   documentId: string;
   documentTitle: string;
-  chunkId: string;
+  /** Null if the source is the whole document */
+  chunkId: string | null;
   pageNumber: number | null;
   content: string;
-  relevance: number;
+  relevance: number | null;
 }
 
 export interface Message {
@@ -53,6 +54,13 @@ export interface Message {
 export interface MessagesPage {
   data: Message[];
   hasMore: boolean;
+}
+
+export interface ChatRequest {
+  message: string;
+  conversationId?: string;
+  documentIds?: string[];
+  mode: 'RAG' | 'AGENT';
 }
 
 export interface ChatReply {
@@ -121,8 +129,7 @@ export const api = {
   summarizeDocument: (id: string) =>
     request<{ summary: string }>('POST', `documents/${id}/summarize`),
 
-  sendMessage: (body: { message: string; conversationId?: string; documentIds?: string[] }) =>
-    request<ChatReply>('POST', 'chat', body),
+  sendMessage: (body: ChatRequest) => request<ChatReply>('POST', 'chat', body),
   listConversations: (page: number) =>
     request<Page<Conversation>>('GET', `conversations?limit=30&page=${page}`),
   getConversation: (id: string) => request<Conversation>('GET', `conversations/${id}`),

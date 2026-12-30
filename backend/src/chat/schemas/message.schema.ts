@@ -20,17 +20,18 @@ export class MessageSource {
   @Prop({ type: String, default: '' })
   documentTitle!: string;
 
-  @Prop({ type: String, required: true })
-  chunkId!: string;
+  /** Null if the source is the whole document. */
+  @Prop({ type: String, default: null })
+  chunkId!: string | null;
 
   @Prop({ type: Number, default: null })
   pageNumber!: number | null;
 
-  @Prop({ type: String, required: true })
+  @Prop({ type: String, default: '' })
   content!: string;
 
-  @Prop({ type: Number, required: true })
-  relevance!: number;
+  @Prop({ type: Number, default: null })
+  relevance!: number | null;
 }
 
 @Schema({
