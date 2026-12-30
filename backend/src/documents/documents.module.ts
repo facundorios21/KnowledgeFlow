@@ -9,8 +9,8 @@ import {
 import { DocumentsService } from './documents.service';
 import { DocumentsController } from './documents.controller';
 import { FileValidationService } from './validators/file-validation.service';
-import { STORAGE_PROVIDER } from './storage/storage-provider.interface';
-import { LocalStorageProvider } from './storage/local-storage.provider';
+import { StorageModule } from './storage/storage.module';
+import { DocumentChunksModule } from './chunks/document-chunks.module';
 import { CustomLoggerService } from '../common/logger/custom-logger.service';
 import { QueuesModule } from '../queues/queues.module';
 
@@ -21,15 +21,13 @@ import { QueuesModule } from '../queues/queues.module';
     ]),
     ConfigModule,
     QueuesModule,
+    StorageModule,
+    DocumentChunksModule,
   ],
   controllers: [DocumentsController],
   providers: [
     DocumentsService,
     FileValidationService,
-    {
-      provide: STORAGE_PROVIDER,
-      useClass: LocalStorageProvider,
-    },
     CustomLoggerService,
   ],
   exports: [DocumentsService, MongooseModule],

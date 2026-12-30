@@ -15,6 +15,7 @@ import {
   DocumentStatus,
 } from './schemas/document.schema';
 import { StorageProvider, STORAGE_PROVIDER } from './storage/storage-provider.interface';
+import { DocumentChunksService } from './chunks/document-chunks.service';
 import { FileValidationService } from './validators/file-validation.service';
 import { CreateDocumentDto } from './dto/create-document.dto';
 import { UpdateDocumentDto } from './dto/update-document.dto';
@@ -45,6 +46,7 @@ export class DocumentsService {
     @Inject(STORAGE_PROVIDER)
     private readonly storageProvider: StorageProvider,
     private readonly fileValidationService: FileValidationService,
+    private readonly documentChunksService: DocumentChunksService,
     private readonly documentProcessingProducer: DocumentProcessingProducer,
     private readonly logger: CustomLoggerService,
   ) {}
@@ -186,6 +188,10 @@ export class DocumentsService {
 
     // Delete database record
     await this.documentModel.findByIdAndDelete(id).exec();
+
+    // Delete extracted text last: a job still running checks that the document exists
+    // after storing its chunks, and removes them if it does not
+    await this.documentChunksService.deleteForDocument(id);
     this.logger.log(`Document ${id} removed by user ${user.id}`, 'DocumentsService');
 
     return { message: 'Document successfully deleted', id };
@@ -285,6 +291,9 @@ export class DocumentsService {
       status: doc.status,
       tags: doc.tags,
       processingError: doc.processingError,
+      textLength: doc.textLength,
+      pageCount: doc.pageCount,
+      chunkCount: doc.chunkCount,
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt,
     };

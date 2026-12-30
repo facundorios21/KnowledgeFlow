@@ -1,0 +1,26 @@
+from fastapi import FastAPI
+
+from app.api import ai, documents, health
+from app.core.config import Settings, get_settings
+from app.core.errors import register_error_handlers
+from app.core.logging import configure_logging
+from app.core.security import InternalRequestGuard
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+
+    # Interactive docs are off: this API is internal and only NestJS calls it.
+    app = FastAPI(title="KnowledgeFlow AI Service", docs_url=None, redoc_url=None, openapi_url=None)
+    app.dependency_overrides[get_settings] = lambda: settings
+    app.add_middleware(
+        InternalRequestGuard,
+        secret=settings.internal_service_secret.get_secret_value(),
+        max_file_size_bytes=settings.max_file_size_bytes,
+    )
+    register_error_handlers(app)
+    app.include_router(health.router)
+    app.include_router(documents.router)
+    app.include_router(ai.router)
+    return app

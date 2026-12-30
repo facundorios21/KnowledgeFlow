@@ -4,6 +4,7 @@ import { ForbiddenException, NotFoundException, BadRequestException } from '@nes
 import { DocumentsService } from './documents.service';
 import { DocumentEntity, DocumentStatus } from './schemas/document.schema';
 import { STORAGE_PROVIDER } from './storage/storage-provider.interface';
+import { DocumentChunksService } from './chunks/document-chunks.service';
 import { FileValidationService } from './validators/file-validation.service';
 import { CustomLoggerService } from '../common/logger/custom-logger.service';
 import { UserRole } from '../common/decorators/roles.decorator';
@@ -15,6 +16,7 @@ describe('DocumentsService', () => {
   let mockStorageProvider: any;
   let mockValidationService: any;
   let mockProducer: any;
+  const mockChunksService = { deleteForDocument: jest.fn() };
 
   const mockUser = { id: 'user-123', role: UserRole.USER };
   const mockAdmin = { id: 'admin-456', role: UserRole.ADMIN };
@@ -66,6 +68,10 @@ describe('DocumentsService', () => {
         {
           provide: FileValidationService,
           useValue: mockValidationService,
+        },
+        {
+          provide: DocumentChunksService,
+          useValue: mockChunksService,
         },
         {
           provide: DocumentProcessingProducer,
@@ -279,6 +285,24 @@ describe('DocumentsService', () => {
       await expect(service.findById('doc-nonexistent', mockUser)).rejects.toThrow(
         NotFoundException,
       );
+    });
+  });
+
+  describe('remove', () => {
+    it('should delete the file, the record and the extracted text', async () => {
+      const doc = { _id: 'doc-1', ownerId: 'user-123', fileUrl: '/path/a.pdf' };
+      mockDocModel.findById.mockReturnValue({
+        exec: jest.fn().mockResolvedValue(doc),
+      });
+      mockDocModel.findByIdAndDelete.mockReturnValue({
+        exec: jest.fn().mockResolvedValue(doc),
+      });
+
+      await service.remove('doc-1', mockUser);
+
+      expect(mockStorageProvider.deleteFile).toHaveBeenCalledWith('/path/a.pdf');
+      expect(mockDocModel.findByIdAndDelete).toHaveBeenCalledWith('doc-1');
+      expect(mockChunksService.deleteForDocument).toHaveBeenCalledWith('doc-1');
     });
   });
 

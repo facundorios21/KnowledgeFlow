@@ -35,6 +35,30 @@ export class DocumentResponseDto {
   @ApiPropertyOptional({ example: null })
   processingError?: string;
 
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    example: 48210,
+    description: 'Characters of the extracted text. Null until processed',
+  })
+  textLength?: number | null;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    example: 12,
+    description: 'Number of pages (PDF only)',
+  })
+  pageCount?: number | null;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    example: 107,
+    description: 'Number of text chunks. Null until processed',
+  })
+  chunkCount?: number | null;
+
   @ApiProperty({ example: '2026-09-16T10:00:00.000Z' })
   createdAt?: Date;
 
