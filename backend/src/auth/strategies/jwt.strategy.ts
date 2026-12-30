@@ -16,6 +16,7 @@ export interface KeycloakJwtPayload {
   };
   resource_access?: Record<string, { roles: string[] }>;
   iss?: string;
+  aud?: string | string[];
 }
 
 @Injectable()
@@ -33,6 +34,10 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       'keycloak.issuerUrl',
       'http://localhost:8080/realms/KnowledgeFlow',
     );
+    const audience = configService.get<string>(
+      'keycloak.audience',
+      'knowledgeflow-backend',
+    );
 
     super({
       secretOrKeyProvider: passportJwtSecret({
@@ -43,6 +48,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       }),
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       issuer,
+      audience,
       algorithms: ['RS256'],
     });
   }

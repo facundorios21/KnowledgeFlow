@@ -32,6 +32,11 @@ export interface UserContext {
   role: string;
 }
 
+/** Escapes regex metacharacters so user input is always matched literally. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 @Injectable()
 export class DocumentsService {
   constructor(
@@ -122,7 +127,7 @@ export class DocumentsService {
     }
 
     if (query.search && query.search.trim().length > 0) {
-      const regex = new RegExp(query.search.trim(), 'i');
+      const regex = new RegExp(escapeRegExp(query.search.trim()), 'i');
       filter.$or = [{ title: regex }, { description: regex }, { tags: regex }];
     }
 

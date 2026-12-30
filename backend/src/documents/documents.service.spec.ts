@@ -165,6 +165,49 @@ describe('DocumentsService', () => {
         expect.not.objectContaining({ ownerId: expect.anything() }),
       );
     });
+
+    describe('search text', () => {
+      const searchRegex = async (search: string): Promise<RegExp> => {
+        mockDocModel.find.mockReturnValue({
+          sort: jest.fn().mockReturnThis(),
+          skip: jest.fn().mockReturnThis(),
+          limit: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([]),
+        });
+        mockDocModel.countDocuments.mockReturnValue({
+          exec: jest.fn().mockResolvedValue(0),
+        });
+
+        await service.findAll({ search }, mockUser);
+
+        const { $or } = mockDocModel.find.mock.calls[0][0];
+        expect($or).toEqual([
+          { title: expect.any(RegExp) },
+          { description: expect.any(RegExp) },
+          { tags: expect.any(RegExp) },
+        ]);
+        return $or[0].title;
+      };
+
+      it.each(['(', '[', '*', '\\', 'c++', '^a.b$ {1} | ? )]'])(
+        'should match %p literally instead of failing or acting as a pattern',
+        async (search) => {
+          const regex = await searchRegex(search);
+          expect(regex.test(`before ${search} after`)).toBe(true);
+          expect(regex.test('unrelated')).toBe(false);
+        },
+      );
+
+      it('should not treat ".*" as a wildcard', async () => {
+        const regex = await searchRegex('.*');
+        expect(regex.test('any title')).toBe(false);
+      });
+
+      it('should keep partial, case-insensitive matching', async () => {
+        const regex = await searchRegex('  segur ');
+        expect(regex.test('Manual de SEGURIDAD')).toBe(true);
+      });
+    });
   });
 
   describe('findById & Permissions', () => {
