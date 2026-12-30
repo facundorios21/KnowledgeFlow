@@ -1,6 +1,6 @@
 #!/bin/bash
 # Turns on the KnowledgeFlow theme, in Spanish, in a realm that already exists. Users, passwords
-# and clients stay as they are. Run it inside the container (see README.md).
+# and clients stay as they are. Run it inside the container (see themes/README.md).
 set -euo pipefail
 kcadm=/opt/keycloak/bin/kcadm.sh
 config=$(mktemp)
