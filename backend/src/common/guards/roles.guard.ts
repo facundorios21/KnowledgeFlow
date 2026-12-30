@@ -16,7 +16,7 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<{ user?: { role: UserRole } }>();
     const user = request.user;
 
     if (!user) {
@@ -24,7 +24,7 @@ export class RolesGuard implements CanActivate {
     }
 
     // Check application role or Keycloak realm roles
-    const userRole = user.role as UserRole;
+    const userRole = user.role;
     const hasRole = requiredRoles.includes(userRole);
 
     if (!hasRole) {
