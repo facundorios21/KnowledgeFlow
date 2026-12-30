@@ -4,6 +4,8 @@ import * as Joi from 'joi';
 
 import { AiServiceError } from './ai-service.error';
 import {
+  AgentStepInput,
+  AgentTurn,
   ContextChunk,
   EmbeddingKind,
   EmbeddingsResult,
@@ -47,6 +49,31 @@ const groundedAnswerSchema = Joi.object<GroundedAnswer>({
 
 const rewrittenQuestionSchema = Joi.object<{ question: string }>({
   question: Joi.string().required(),
+})
+  .unknown()
+  .required();
+
+const agentTurnSchema = Joi.object<AgentTurn>({
+  toolCalls: Joi.array()
+    .required()
+    .items(
+      Joi.object({
+        id: Joi.string().required(),
+        name: Joi.string().required(),
+        args: Joi.object().required(),
+      }).unknown(),
+    )
+    // Otherwise the loop would go on without anything to do
+    .when('answer', { is: null, then: Joi.array().min(1) }),
+  modelParts: Joi.array().items(Joi.object()).required(),
+  answer: Joi.object({
+    answered: Joi.boolean().required(),
+    answer: Joi.string().required(),
+    citations: Joi.array().items(Joi.number().integer()).required(),
+  })
+    .unknown()
+    .allow(null)
+    .required(),
 })
   .unknown()
   .required();
@@ -115,6 +142,11 @@ export class AiService {
   async rewriteQuestion(question: string, history: HistoryMessage[]): Promise<string> {
     const body = await this.post('/rewrite-question', { question, history });
     return this.validate(rewrittenQuestionSchema, body).question;
+  }
+
+  /** What the agent wants to do next, given everything that happened so far. */
+  async agentStep(input: AgentStepInput): Promise<AgentTurn> {
+    return this.validate(agentTurnSchema, await this.post('/agent/step', input));
   }
 
   async summarize(title: string, text: string): Promise<string> {

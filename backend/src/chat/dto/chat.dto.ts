@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsEnum,
   IsInt,
   IsMongoId,
   IsNotEmpty,
@@ -21,6 +22,13 @@ const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
 const EXAMPLE_ID = '65f123456789abcdef012345';
+
+export enum ChatMode {
+  /** One search, one answer. */
+  RAG = 'RAG',
+  /** The model chooses which tools to use, in several steps. Slower and costs more. */
+  AGENT = 'AGENT',
+}
 
 export class SendMessageDto {
   @ApiProperty({ example: '¿Cuántos días de vacaciones hay?', maxLength: 4000 })
@@ -50,6 +58,16 @@ export class SendMessageDto {
   @ArrayUnique()
   @IsMongoId({ each: true })
   documentIds?: string[];
+
+  @ApiPropertyOptional({
+    enum: ChatMode,
+    default: ChatMode.RAG,
+    description:
+      'AGENT can list, read and summarize documents, for requests that one search does not solve.',
+  })
+  @IsOptional()
+  @IsEnum(ChatMode)
+  mode?: ChatMode;
 }
 
 export class UpdateConversationDto {
