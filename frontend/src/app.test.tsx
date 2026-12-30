@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,7 @@ import { errorText, ApiError } from './errors';
 import { formatSize } from './format';
 import { AdminPage } from './pages/AdminPage';
 import { ChatPage } from './pages/ChatPage';
+import { DocumentPage } from './pages/DocumentPage';
 import { DocumentsPage } from './pages/DocumentsPage';
 import { HomePage } from './pages/HomePage';
 import { SearchPage } from './pages/SearchPage';
@@ -49,6 +50,7 @@ const open = (path: string) =>
           <Route path="/buscar" element={<SearchPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/documentos" element={<DocumentsPage />} />
+          <Route path="/documentos/:id" element={<DocumentPage />} />
           <Route path="/chat/:id?" element={<ChatPage />} />
         </Routes>
       </MemoryRouter>
@@ -165,6 +167,42 @@ it('shows the administrator the documents of one user', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Ana' }));
   expect(await screen.findByText('Documentos de Ana')).toBeTruthy();
   expect(fetchMock.mock.calls.some(([url]) => url.endsWith('admin/documents?page=1&ownerId=u1'))).toBe(true);
+});
+
+describe('one document', () => {
+  const failed = { ...doc, status: 'FAILED', processingError: 'The PDF is password-protected' };
+
+  it('summarizes it', async () => {
+    routes['GET documents/d1'] = () => [200, doc];
+    routes['POST documents/d1/summarize'] = () => [200, { summary: 'Habla de vacaciones.' }];
+    open('/documentos/d1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver resumen' }));
+    expect(await screen.findByText('Habla de vacaciones.')).toBeTruthy();
+  });
+
+  it('says why it failed, and lets the user try again', async () => {
+    routes['GET documents/d1'] = () => [200, failed];
+    routes['POST documents/d1/process'] = () => [200, { ...doc, status: 'PROCESSING' }];
+    open('/documentos/d1');
+    expect(await screen.findByText(/tiene contraseña/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: /procesar/i }));
+    expect(await screen.findByText('Procesando')).toBeTruthy();
+  });
+
+  it('deletes it only after confirming', async () => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    const remove = vi.fn((): [number, unknown] => [200, {}]);
+    routes['GET documents/d1'] = () => [200, doc];
+    routes['DELETE documents/d1'] = remove;
+    open('/documentos/d1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Borrar' }));
+    expect(remove).not.toHaveBeenCalled();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Borrar' }));
+    expect(await screen.findByLabelText(/Subir documentos/)).toBeTruthy();
+    expect(remove).toHaveBeenCalledOnce();
+  });
 });
 
 it('explains errors in Spanish, without showing the internal text', () => {

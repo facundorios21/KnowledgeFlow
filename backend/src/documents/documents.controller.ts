@@ -13,6 +13,7 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { IsObjectIdPipe } from '@nestjs/mongoose';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiTags,
@@ -54,8 +55,7 @@ export class DocumentsController {
 
   @Post()
   @RateLimit('upload')
-  // Browsers send the file name in UTF-8, but multer reads it as latin1 by default
-  @UseInterceptors(FileInterceptor('file', { defParamCharset: 'utf8' }))
+  @UseInterceptors(FileInterceptor('file'))
   @ApiOperation({
     summary: 'Upload a document (PDF, TXT, DOCX) with metadata',
     description:
@@ -154,7 +154,7 @@ export class DocumentsController {
   @ApiNotFoundResponse({ description: 'Document not found' })
   @ApiForbiddenResponse({ description: 'User does not have permission' })
   async findOne(
-    @Param('id') id: string,
+    @Param('id', IsObjectIdPipe) id: string,
     @CurrentUser() user: { id: string; role: string },
   ): Promise<DocumentResponseDto> {
     return this.documentsService.findById(id, user);
@@ -166,7 +166,7 @@ export class DocumentsController {
   @ApiNotFoundResponse({ description: 'Document not found' })
   @ApiForbiddenResponse({ description: 'User does not have permission' })
   async update(
-    @Param('id') id: string,
+    @Param('id', IsObjectIdPipe) id: string,
     @Body() updateDto: UpdateDocumentDto,
     @CurrentUser() user: { id: string; role: string },
   ): Promise<DocumentResponseDto> {
@@ -180,7 +180,7 @@ export class DocumentsController {
   @ApiNotFoundResponse({ description: 'Document not found' })
   @ApiForbiddenResponse({ description: 'User does not have permission' })
   async remove(
-    @Param('id') id: string,
+    @Param('id', IsObjectIdPipe) id: string,
     @CurrentUser() user: { id: string; role: string },
   ) {
     return this.documentsService.remove(id, user);
@@ -192,7 +192,7 @@ export class DocumentsController {
   @ApiOperation({ summary: 'Trigger asynchronous document reprocessing' })
   @ApiOkResponse({ type: DocumentResponseDto })
   async process(
-    @Param('id') id: string,
+    @Param('id', IsObjectIdPipe) id: string,
     @CurrentUser() user: { id: string; role: string },
   ) {
     return this.documentsService.process(id, user);
@@ -207,7 +207,7 @@ export class DocumentsController {
   })
   @ApiOkResponse({ type: SummarizeDocumentResponseDto })
   async summarize(
-    @Param('id') id: string,
+    @Param('id', IsObjectIdPipe) id: string,
     @CurrentUser() user: { id: string; role: string },
   ): Promise<SummarizeDocumentResponseDto> {
     return this.documentsService.summarize(id, user);
@@ -223,7 +223,7 @@ export class DocumentsController {
   })
   @ApiOkResponse({ type: AskDocumentResponseDto })
   async ask(
-    @Param('id') id: string,
+    @Param('id', IsObjectIdPipe) id: string,
     @Body() askDto: AskDocumentDto,
     @CurrentUser() user: { id: string; role: string },
   ): Promise<AskDocumentResponseDto> {

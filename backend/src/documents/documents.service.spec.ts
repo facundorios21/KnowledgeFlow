@@ -293,6 +293,21 @@ describe('DocumentsService', () => {
     });
   });
 
+  describe('process', () => {
+    it('marks the document as FAILED if the queue is down', async () => {
+      const save = jest.fn();
+      const doc = { _id: 'doc-123', ownerId: 'user-123', status: DocumentStatus.READY, save };
+      mockDocModel.findById.mockReturnValue({ exec: jest.fn().mockResolvedValue(doc) });
+      mockProducer.enqueueDocumentProcessing.mockRejectedValue(new Error('Redis down'));
+
+      const result = await service.process('doc-123', mockUser);
+
+      expect(result.status).toBe(DocumentStatus.FAILED);
+      expect(result.processingError).toContain('Redis down');
+      expect(save).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('remove', () => {
     it('should delete the file, the record and the extracted text', async () => {
       const doc = { _id: 'doc-1', ownerId: 'user-123', fileUrl: '/path/a.pdf' };

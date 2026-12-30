@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { MulterModule } from '@nestjs/platform-express';
 
 import {
   DocumentEntity,
@@ -22,6 +23,18 @@ import { QueuesModule } from '../queues/queues.module';
       { name: DocumentEntity.name, schema: DocumentEntitySchema },
     ]),
     ConfigModule,
+    MulterModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        // Files are held in memory: stop reading a huge one instead of rejecting it at the end
+        limits: {
+          files: 1,
+          fileSize: configService.getOrThrow<number>('processing.maxFileSizeMb') * 1024 * 1024 + 1,
+        },
+        // Browsers send the file name in UTF-8, but multer reads it as latin1 by default
+        defParamCharset: 'utf8',
+      }),
+    }),
     QueuesModule,
     StorageModule,
     AiModule,

@@ -12,7 +12,7 @@ const REASONS: [RegExp, string][] = [
   [/password-protected/i, 'El PDF tiene contraseña. Quitásela y volvé a subirlo.'],
   [/no text|does not contain.*text|has no .*text/i, 'No se encontró texto. Si es un escaneo, todavía no se puede leer.'],
   [/corrupt|not a valid pdf|expands beyond|is binary|binary file|too short/i, 'El archivo está dañado o no es del tipo que dice ser.'],
-  [/exceeds|maximum allowed size/i, 'El archivo supera el tamaño máximo.'],
+  [/exceeds|maximum allowed size|file too large/i, 'El archivo supera el tamaño máximo.'],
   [/too long to summarize/i, 'El documento es demasiado largo para resumirlo.'],
   [/executable|mime type|unsupported|extension/i, 'Ese tipo de archivo no se acepta. Subí un PDF, DOCX o TXT.'],
   [/empty or missing/i, 'El archivo está vacío.'],
@@ -23,7 +23,7 @@ const REASONS: [RegExp, string][] = [
   [/search index/i, 'Hay que volver a procesar los documentos antes de consultarlos.'],
   [/documents do not exist or are not ready/i, 'Alguno de los documentos elegidos ya no está disponible.'],
   [/conversation not found/i, 'Esa conversación no existe o fue borrada.'],
-  [/document with id/i, 'Ese documento no existe o fue borrado.'],
+  [/document with id|objectid/i, 'Ese documento no existe o fue borrado.'],
   [/unavailable|timed out|not reachable|did not finish|invalid response/i, 'Gemini no está respondiendo. Probá de nuevo en un momento.'],
 ];
 

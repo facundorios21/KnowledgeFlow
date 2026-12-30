@@ -102,13 +102,21 @@ export class DocumentsService {
     );
 
     // 5. Enqueue asynchronous processing job in BullMQ
+    await this.enqueue(doc);
+
+    return this.mapToDto(doc);
+  }
+
+  /** If the queue is down the document becomes FAILED: PROCESSING would never end. */
+  private async enqueue(doc: DocumentEntityDocument, forceReprocess?: true): Promise<void> {
     try {
       await this.documentProcessingProducer.enqueueDocumentProcessing({
         documentId: doc._id.toString(),
-        ownerId: user.id,
+        ownerId: doc.ownerId.toString(),
         fileUrl: doc.fileUrl,
         mimeType: doc.mimeType,
         fileName: doc.fileName,
+        ...(forceReprocess && { forceReprocess }),
       });
     } catch (queueError) {
       this.logger.error(
@@ -120,8 +128,6 @@ export class DocumentsService {
       doc.processingError = `Queue dispatch error: ${(queueError as Error).message}`;
       await doc.save();
     }
-
-    return this.mapToDto(doc);
   }
 
   async findAll(
@@ -233,19 +239,7 @@ export class DocumentsService {
     doc.processingError = undefined;
     await doc.save();
 
-    await this.documentProcessingProducer.enqueueDocumentProcessing({
-      documentId: doc._id.toString(),
-      ownerId: doc.ownerId.toString(),
-      fileUrl: doc.fileUrl,
-      mimeType: doc.mimeType,
-      fileName: doc.fileName,
-      forceReprocess: true,
-    });
-
-    this.logger.log(
-      `Reprocessing job enqueued in BullMQ for document ${id}`,
-      'DocumentsService',
-    );
+    await this.enqueue(doc, true);
 
     return this.mapToDto(doc);
   }

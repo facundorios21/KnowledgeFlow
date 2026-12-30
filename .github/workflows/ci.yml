@@ -45,3 +45,98 @@ jobs:
       - name: Tests unitarios
         if: ${{ !cancelled() }}
         run: npm test
+
+  e2e:
+    name: Backend (E2E con los servicios reales)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # Sin clave de Gemini: es lo único que estos tests simulan.
+      - name: Levantar MongoDB, Redis, Keycloak y el servicio de IA
+        run: docker compose up -d --build --wait --wait-timeout 300 mongodb redis keycloak ai-service
+
+      - name: Instalar dependencias
+        working-directory: backend
+        run: npm ci
+
+      - name: Tests E2E
+        working-directory: backend
+        run: npm run test:e2e
+
+      - name: Mostrar los logs de los servicios si algo falló
+        if: ${{ failure() }}
+        run: docker compose logs --tail 100
+
+  frontend:
+    name: Frontend (tipos, tests y build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Chequeo de tipos
+        run: npx tsc --noEmit
+
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: npx vitest run
+
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npx vite build
+
+  ai-service:
+    name: Servicio de IA (lint, tipos y tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ai-service
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: ai-service/requirements*.txt
+
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check . && ruff format --check .
+
+      - name: Chequeo de tipos
+        if: ${{ !cancelled() }}
+        run: mypy
+
+      - name: Tests
+        if: ${{ !cancelled() }}
+        run: pytest
