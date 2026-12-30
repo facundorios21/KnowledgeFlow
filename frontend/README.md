@@ -7,7 +7,7 @@ SPA en React, TypeScript y Vite. Todas las pantallas de la Fase 12.
 | Bienvenida | Ingreso y registro, que resuelve Keycloak (Authorization Code + PKCE) |
 | Inicio | Cantidad de documentos por estado y los más recientes |
 | Buscar | Fragmentos más parecidos en significado a lo que se busca |
-| Administración | Solo para el rol `ADMIN`: usuarios, documentos de todos y métricas básicas |
+| Administración | Solo para el rol `ADMIN`: usuarios, documentos de todos, métricas y actividad de los últimos 7 días |
 | Documentos | Subida, búsqueda por texto, filtro por estado y actualización mientras se procesan |
 | Detalle | Datos, resumen, edición, reprocesamiento y borrado |
 | Chat | Conversaciones, historial, elección de documentos, fuentes de cada respuesta y modo agente |

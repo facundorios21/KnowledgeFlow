@@ -1,0 +1,26 @@
+MANUAL DE SEGURIDAD INFORMÁTICA
+Cooperativa Río Manso (empresa ficticia). Versión 3, abril de 2026.
+
+1. Contraseñas
+
+Las contraseñas tienen 14 caracteres o más y no se repiten entre sistemas. Se guardan en el gestor de contraseñas de la cooperativa, nunca en papel ni en una planilla. El segundo factor es obligatorio para el correo, el portal interno y la conexión remota.
+
+2. Equipos
+
+La pantalla se bloquea sola a los 5 minutos. Los equipos portátiles tienen el disco cifrado. Está prohibido conectar memorias USB que no haya entregado Sistemas.
+
+3. Trabajo remoto
+
+Se trabaja desde el equipo de la cooperativa y con la conexión segura (VPN) activada. No se usan redes wifi públicas sin la VPN.
+
+4. Incidentes
+
+Ante un correo sospechoso, un equipo perdido o un archivo que no abre como siempre, hay que llamar a la guardia de Sistemas, interno 440, dentro de la primera hora. La guardia atiende todos los días, las 24 horas.
+
+No hay que apagar el equipo ni borrar nada: alcanza con desconectarlo de la red.
+
+La guardia clasifica el incidente. Si es grave, avisa a la dirección en menos de 4 horas y convoca al comité de crisis.
+
+5. Datos personales
+
+Los datos de socios solo se comparten con quienes los necesitan para su trabajo. Los listados con datos personales se borran a los 90 días de usarlos.
