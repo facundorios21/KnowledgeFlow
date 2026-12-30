@@ -195,6 +195,7 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 * Los PDF escaneados no tienen texto y pasan a `FAILED`: no hay OCR.
 * Los avisos en vivo funcionan con una sola instancia del backend. Con varias hace falta el adaptador de Redis para Socket.IO.
+* `npm audit` del backend todavía informa dos avisos críticos en `mongoose` y su driver `mongodb`. No aplican a esta configuración (`mongodb://`, sin `timeoutMS` ni OIDC), pero **hay que pasar a Mongoose 9 antes de usar una dirección `mongodb+srv://`**, como las de Atlas. Los otros tres avisos son de herramientas de desarrollo.
 * `ExactVectorStore` compara la pregunta con todos los fragmentos permitidos: el tiempo crece con la cantidad de documentos.
 * Un documento largo puede agotar la cuota gratuita de Gemini y quedar en `FAILED`. Al reprocesarlo sigue desde donde quedó.
 * Al borrar un documento, las conversaciones conservan los fragmentos citados. Se eliminan al borrar la conversación.
