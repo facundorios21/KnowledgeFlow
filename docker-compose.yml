@@ -117,8 +117,11 @@ services:
       AI_SERVICE_TIMEOUT_MS: ${AI_SERVICE_TIMEOUT_MS:-120000}
       MAX_FILE_SIZE_MB: ${MAX_FILE_SIZE_MB:-15}
       TOP_K: ${TOP_K:-5}
+      CHAT_HISTORY_MESSAGES: ${CHAT_HISTORY_MESSAGES:-6}
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-change_this_internal_shared_secret_for_dev_mode}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+    volumes:
+      - backend_uploads:/usr/src/app/uploads
     ports:
       - "3000:3000"
     networks:
@@ -189,5 +192,7 @@ volumes:
     name: knowledgeflow-mongodb-data
   redis_data:
     name: knowledgeflow-redis-data
+  backend_uploads:
+    name: knowledgeflow-backend-uploads
   keycloak_db_data:
     name: knowledgeflow-keycloak-db-data

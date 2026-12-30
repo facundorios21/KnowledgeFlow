@@ -6,9 +6,9 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## Estado General
 
-* **Fase Actual:** `FASE 8 — RAG` (código completo; faltan los tests E2E)
-* **Progreso Global:** 9 / 18 fases implementadas (Fases 0 a 8).
-* **Fecha de Última Actualización:** 2026-12-29
+* **Fase Actual:** `FASE 9 — Chat` (API completa; la interfaz se hace en la Fase 12)
+* **Progreso Global:** 10 / 18 fases implementadas (Fases 0 a 9).
+* **Fecha de Última Actualización:** 2026-12-30
 
 ---
 
@@ -106,13 +106,21 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 - [x] **Resúmenes:** `POST /documents/:id/summarize` genera el resumen una vez y lo guarda hasta que se reprocesa el documento.
 - [x] **Prompt injection:** Instrucciones, pregunta y documentos viajan separados. Faltan las demás defensas de la Fase 11.
 - [x] **Testing:** 103 tests en `ai-service` y 92 unitarios en `backend`. Probado además contra Gemini real: respuesta con fuente, pregunta sin respuesta, texto malicioso y resumen.
-- [ ] **Pendiente:** Ejecutar los tests E2E, que necesitan Docker.
+- [x] **E2E:** Ejecutados con Docker el 2026-12-30.
+
+### FASE 9 — Chat (API implementada)
+- [x] **Conversaciones y mensajes:** Colecciones `conversations` y `messages`. Cada respuesta guarda los fragmentos que usó como fuentes.
+- [x] **`POST /chat`:** Crea o continúa una conversación, sobre todos los documentos `READY` del usuario o solo los elegidos.
+- [x] **Historial contextual:** Una repregunta ("¿y los de jornada parcial?") se reescribe como pregunta completa antes de buscar.
+- [x] **Gestión:** `GET /conversations`, `GET`, `PATCH` y `DELETE /conversations/:id`, y `GET /conversations/:id/messages` paginado hacia atrás.
+- [x] **Docker:** El backend no podía guardar archivos dentro del contenedor. Ahora usa un volumen propio.
+- [x] **Testing:** 111 tests en `ai-service`, 103 unitarios y 21 E2E en `backend`. Probado además con todo en contenedores y Gemini real.
+- [ ] **Interfaz:** Fase 12.
 
 ---
 
 ## 2. Funcionalidades Pendientes (Próximas Fases)
 
-- [ ] **FASE 9 — Chat:** Sistema de conversaciones e historial contextual.
 - [ ] **FASE 10 — Agent:** Agente autónomo con llamadas a herramientas (Tool Calling).
 - [ ] **FASE 11 — AI Security:** Protección contra prompt injection, filtración de datos y rate limiting de IA.
 - [ ] **FASE 12 — Frontend:** SPA en React (Vite + TS) para gestión documental y chat con fuentes.
@@ -153,12 +161,18 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 * **D-016 (`gemini-3.5-flash-lite` por defecto):** En la prueba del 2026-12-29, `gemini-3.8-flash` y `gemini-3.6-flash` devolvieron 503 o superaron los 30 s en casi todas las consultas. Se cambia con `GEMINI_CHAT_MODEL`.
 * **D-017 (Vectores marcados con su modelo):** Cada chunk guarda `embeddingModel` y la búsqueda solo compara vectores del mismo modelo. Los chunks de un modelo anterior no se mezclan: `ask` responde `409` y pide reprocesar.
 * **D-018 (NestJS recupera, Python responde):** La búsqueda vectorial corre en NestJS, que tiene la base y los permisos. Python solo recibe los fragmentos autorizados.
+* **D-019 (El historial no es una fuente):** Las conversaciones previas solo se usan para reescribir la pregunta. La respuesta sale únicamente de los fragmentos recuperados. Cuesta una llamada más a Gemini por repregunta.
+* **D-020 (Se guarda al final):** Pregunta y respuesta se guardan juntas cuando Gemini contesta. Si falla, no queda nada a medias y se puede reenviar el mensaje.
+* **D-021 (Conversaciones privadas):** Ni un administrador puede abrir las de otro usuario: recibe `404`.
+* **D-022 (Un reintento ante 503):** Gemini devuelve 503 aislados por sobrecarga. `ai-service` reintenta una vez, tras un segundo.
 
 ### Limitaciones conocidas
 
 * Los PDF escaneados no tienen texto y pasan a `FAILED`: no hay OCR.
 * `ExactVectorStore` compara la pregunta con todos los fragmentos permitidos: el tiempo crece con la cantidad de documentos.
 * Un documento largo puede agotar la cuota gratuita de Gemini y quedar en `FAILED`. Al reprocesarlo sigue desde donde quedó.
+* Al borrar un documento, las conversaciones conservan los fragmentos citados. Se eliminan al borrar la conversación.
+* `docker compose up` sin indicar servicios falla hasta que exista el `Dockerfile` de `frontend`.
 * No hay rate limiting propio sobre los endpoints de IA (Fase 11).
 * De los DOCX no se leen encabezados, pies de página ni notas al pie.
 * Los documentos que quedaron en `READY` antes de la Fase 7 no tienen embeddings: hay que reprocesarlos con `POST /documents/:id/process`.
@@ -167,11 +181,11 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## 5. Próximo Paso Inmediato (Punto de Continuación para Agentes)
 
-* **Siguiente Fase a Implementar:** **`FASE 9 — Chat`** (definida en `plan.md`, secciones 7, 18, 19 y 49).
-* **Alcance de la Fase 9:** conversaciones y mensajes persistidos, historial contextual y preguntas sobre varios documentos, apoyadas en `RagService`.
+* **Siguiente Fase a Implementar:** **`FASE 10 — Agent`** (definida en `plan.md`, secciones 20 a 22 y 49).
+* **Alcance de la Fase 10:** agente con herramientas (`search_documents`, `get_document`, `summarize_document`), con verificación de permisos en cada una.
 * **Cómo retomar en otra máquina:**
   1. Clonar el repositorio y copiar `.env.example` a `.env`, con tu `GEMINI_API_KEY`.
   2. Backend: `cd backend && npm install && npm test`.
   3. AI service: seguir `ai-service/README.md` y ejecutar `pytest`.
   4. Tests E2E: `docker compose up -d --build keycloak-db keycloak mongodb redis ai-service` y luego `cd backend && npm run test:e2e`.
-  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 9"*.
+  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 10"*.

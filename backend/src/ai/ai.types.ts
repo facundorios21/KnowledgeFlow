@@ -37,6 +37,11 @@ export interface ContextChunk {
   content: string;
 }
 
+export interface HistoryMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 /** Response of `POST /chat`. `answered` is false when the chunks lack the answer. */
 export interface GroundedAnswer {
   answered: boolean;

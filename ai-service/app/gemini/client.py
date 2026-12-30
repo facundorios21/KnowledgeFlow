@@ -24,6 +24,9 @@ logger = logging.getLogger(__name__)
 _BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
 # Reasoning tokens count towards this limit, so it is far above the expected answer.
 _MAX_OUTPUT_TOKENS = 8192
+# A 503 is a brief overload that usually lets the next call through. It is not charged.
+_OVERLOADED = 503
+_RETRY_DELAY_SECONDS = 1.0
 
 
 class GeminiClient:
@@ -91,6 +94,15 @@ class GeminiClient:
         if not self._api_key:
             raise AiNotConfiguredError("GEMINI_API_KEY is not configured in the AI service")
 
+        status, payload = self._send(model, method, body)
+        if status == _OVERLOADED:
+            time.sleep(_RETRY_DELAY_SECONDS)
+            status, payload = self._send(model, method, body)
+        if 200 <= status < 300:
+            return payload
+        raise self._error_for(status, payload)
+
+    def _send(self, model: str, method: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         started = time.perf_counter()
         try:
             response = self._http.post(
@@ -125,9 +137,7 @@ class GeminiClient:
                 }
             },
         )
-        if response.is_success:
-            return payload
-        raise self._error_for(response.status_code, payload)
+        return response.status_code, payload
 
     @staticmethod
     def _error_for(status: int, payload: dict[str, Any]) -> Exception:

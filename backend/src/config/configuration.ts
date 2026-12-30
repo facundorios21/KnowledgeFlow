@@ -29,4 +29,7 @@ export default () => ({
     chunkOverlap: parseInt(process.env.CHUNK_OVERLAP || '50', 10),
     topK: parseInt(process.env.TOP_K || '5', 10),
   },
+  chat: {
+    historyMessages: parseInt(process.env.CHAT_HISTORY_MESSAGES || '6', 10),
+  },
 });

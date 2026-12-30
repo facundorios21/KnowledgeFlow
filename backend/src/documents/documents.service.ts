@@ -244,7 +244,7 @@ export class DocumentsService {
     user: UserContext,
   ): Promise<AskDocumentResponseDto> {
     const doc = await this.findReadyDocument(id, user);
-    const result = await this.ragService.ask(question, this.toReadable(doc));
+    const result = await this.ragService.ask(question, [this.toReadable(doc)]);
     return { documentId: id, question, ...result };
   }
 
@@ -254,16 +254,20 @@ export class DocumentsService {
     limit: number | undefined,
     user: UserContext,
   ): Promise<DocumentSourceDto[]> {
+    return this.ragService.search(query, await this.findReadable(user), limit);
+  }
+
+  /** READY documents the user may read, limited to `ids` unless it is empty. */
+  async findReadable(user: UserContext, ids: string[] = []): Promise<ReadableDocument[]> {
     const filter: FilterQuery<DocumentEntityDocument> = { status: DocumentStatus.READY };
     if (user.role !== (UserRole.ADMIN as string)) {
       filter.ownerId = user.id;
     }
+    if (ids.length > 0) {
+      filter._id = { $in: ids };
+    }
     const docs = await this.documentModel.find(filter).select('title').exec();
-    return this.ragService.search(
-      query,
-      docs.map((doc) => this.toReadable(doc)),
-      limit,
-    );
+    return docs.map((doc) => this.toReadable(doc));
   }
 
   private toReadable(doc: DocumentEntityDocument): ReadableDocument {

@@ -129,6 +129,7 @@ describe('AiService', () => {
     const results: Record<string, unknown> = {
       '/embeddings': { model: 'm', embeddings: [[0.1, 1]] },
       '/chat': { answered: true, answer: 'Sí', citedChunkIds: ['c1'] },
+      '/rewrite-question': { question: '¿Clara?' },
       '/summarize': { summary: 'Resumen' },
     };
     handler = (req, body, res) => {
@@ -140,10 +141,13 @@ describe('AiService', () => {
 
     await expect(service.embed(['hola'], 'query')).resolves.toEqual(results['/embeddings']);
     await expect(service.answer('¿?', chunks)).resolves.toEqual(results['/chat']);
+    const history = [{ role: 'user' as const, content: 'hola' }];
+    await expect(service.rewriteQuestion('¿?', history)).resolves.toBe('¿Clara?');
     await expect(service.summarize('T', 'texto')).resolves.toBe('Resumen');
     expect(requests).toEqual([
       ['/embeddings', 'application/json', { texts: ['hola'], kind: 'query' }],
       ['/chat', 'application/json', { question: '¿?', chunks }],
+      ['/rewrite-question', 'application/json', { question: '¿?', history }],
       ['/summarize', 'application/json', { title: 'T', text: 'texto' }],
     ]);
   });

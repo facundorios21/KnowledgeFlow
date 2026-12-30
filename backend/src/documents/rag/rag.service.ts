@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 
 import { AiService } from '../../ai/ai.service';
 import { AiServiceError } from '../../ai/ai-service.error';
+import { HistoryMessage } from '../../ai/ai.types';
 import { DocumentChunksService } from '../chunks/document-chunks.service';
 import { DocumentSourceDto } from '../dto/ask-document.dto';
 import { VECTOR_STORE, VectorStore } from '../vector-store/vector-store.interface';
@@ -74,13 +75,22 @@ export class RagService {
     }));
   }
 
-  async ask(question: string, document: ReadableDocument): Promise<RagAnswer> {
-    const found = await this.search(question, [document]);
+  /** `history` only helps to understand the question: it is never a source of the answer. */
+  async ask(
+    message: string,
+    documents: ReadableDocument[],
+    history: HistoryMessage[] = [],
+  ): Promise<RagAnswer> {
+    const question =
+      history.length > 0
+        ? await this.callAi(() => this.aiService.rewriteQuestion(message, history))
+        : message;
+    const found = await this.search(question, documents);
     if (found.length === 0) {
       // Every READY document has chunks, so these were indexed with another model or before
       // embeddings existed
       throw new ConflictException(
-        'The document has no up-to-date search index. Reprocess it and try again.',
+        'The documents have no up-to-date search index. Reprocess them and try again.',
       );
     }
 

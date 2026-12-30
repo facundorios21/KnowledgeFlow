@@ -15,6 +15,7 @@ import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { HealthModule } from './health/health.module';
 import { DocumentsModule } from './documents/documents.module';
+import { ChatModule } from './chat/chat.module';
 import { QueuesModule } from './queues/queues.module';
 
 @Module({
@@ -40,6 +41,7 @@ import { QueuesModule } from './queues/queues.module';
     HealthModule,
     QueuesModule,
     DocumentsModule,
+    ChatModule,
   ],
   providers: [
     CustomLoggerService,

@@ -220,6 +220,32 @@ def test_rejects_unusable_answers(
     assert ask(ai).json()["code"] == code
 
 
+@pytest.mark.parametrize(
+    ("statuses", "expected", "calls"),
+    [([503, 200], 200, 2), ([503, 503, 200], 503, 2), ([500, 200], 503, 1)],
+)
+def test_retries_once_when_gemini_is_overloaded(
+    ai: TestClient,
+    gemini: FakeGemini,
+    monkeypatch: pytest.MonkeyPatch,
+    statuses: list[int],
+    expected: int,
+    calls: int,
+) -> None:
+    monkeypatch.setattr("app.gemini.client._RETRY_DELAY_SECONDS", 0)
+    gemini.generates({"answered": True, "answer": "14", "citations": [1]})
+    success = gemini.reply
+    pending = iter(statuses)
+
+    def reply(body: dict[str, Any]) -> httpx.Response:
+        status = next(pending)
+        return success(body) if status == 200 else httpx.Response(status)
+
+    gemini.reply = reply
+    assert ask(ai).status_code == expected
+    assert len(gemini.requests) == calls
+
+
 def test_reports_network_failures(ai: TestClient, gemini: FakeGemini) -> None:
     def fail(_: dict[str, Any]) -> httpx.Response:
         raise httpx.ReadTimeout("slow")
@@ -236,6 +262,40 @@ def test_explains_that_the_key_is_missing(settings: Settings, gemini: FakeGemini
     assert gemini.requests == []
 
 
+HISTORY = [
+    {"role": "user", "content": "¿Cuántos días de vacaciones hay?"},
+    {"role": "assistant", "content": "14 días."},
+]
+
+
+@pytest.mark.parametrize(
+    ("generated", "expected"),
+    [
+        (" ¿Cuántos días de vacaciones hay con jornada parcial? ",) * 2,
+        (" ", "¿Y con jornada parcial?"),
+        ("a" * 4001, "¿Y con jornada parcial?"),
+    ],
+)
+def test_rewrites_a_follow_up_question(
+    ai: TestClient, gemini: FakeGemini, generated: str, expected: str
+) -> None:
+    gemini.generates({"question": generated})
+    question = "¿Y con jornada parcial?"
+    response = ai.post("/rewrite-question", json={"question": question, "history": HISTORY})
+
+    assert response.json() == {"question": expected.strip()}
+    body = gemini.last_body
+    assert "vacaciones" not in json.dumps(body["systemInstruction"], ensure_ascii=False)
+    sent = json.loads(body["contents"][0]["parts"][0]["text"])
+    assert sent == {"history": HISTORY, "question": question}
+
+
+def test_reports_an_invalid_rewrite(ai: TestClient, gemini: FakeGemini) -> None:
+    gemini.generates({"otra": 1})
+    response = ai.post("/rewrite-question", json={"question": "¿Y?", "history": HISTORY})
+    assert response.json()["code"] == "AI_UNAVAILABLE"
+
+
 def test_summarizes(ai: TestClient, gemini: FakeGemini) -> None:
     gemini.generates({"summary": " Habla de vacaciones. "})
     response = ai.post("/summarize", json={"title": "Reglamento", "text": "Texto"})
@@ -248,7 +308,7 @@ def test_does_not_pay_for_texts_over_the_limit(ai: TestClient, gemini: FakeGemin
     assert gemini.requests == []
 
 
-@pytest.mark.parametrize("path", ["/embeddings", "/chat", "/summarize"])
+@pytest.mark.parametrize("path", ["/embeddings", "/chat", "/rewrite-question", "/summarize"])
 def test_validates_the_input(ai: TestClient, path: str) -> None:
     assert ai.post(path, json={}).status_code == 422
 

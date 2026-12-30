@@ -315,7 +315,7 @@ describe('DocumentsService', () => {
         answer: '14',
         sources: [],
       });
-      expect(mockRagService.ask).toHaveBeenCalledWith('¿Días?', readable);
+      expect(mockRagService.ask).toHaveBeenCalledWith('¿Días?', [readable]);
     });
 
     it('summarize should generate and store the summary', async () => {
@@ -352,6 +352,19 @@ describe('DocumentsService', () => {
 
       expect(mockDocModel.find).toHaveBeenCalledWith(filter);
       expect(mockRagService.search).toHaveBeenCalledWith('vacaciones', [readable], 3);
+    });
+
+    it('findReadable should still check the owner when given ids', async () => {
+      mockDocModel.find.mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue([]),
+      });
+      await service.findReadable(mockUser, ['doc-9']);
+      expect(mockDocModel.find).toHaveBeenCalledWith({
+        status: DocumentStatus.READY,
+        ownerId: 'user-123',
+        _id: { $in: ['doc-9'] },
+      });
     });
   });
 });

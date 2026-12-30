@@ -34,6 +34,6 @@ import { QueuesModule } from '../queues/queues.module';
     FileValidationService,
     CustomLoggerService,
   ],
-  exports: [DocumentsService, MongooseModule],
+  exports: [DocumentsService, RagService, MongooseModule],
 })
 export class DocumentsModule {}

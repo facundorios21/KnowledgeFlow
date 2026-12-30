@@ -10,11 +10,14 @@ from app.models.ai import (
     ChatResponse,
     EmbeddingsRequest,
     EmbeddingsResponse,
+    RewriteQuestionRequest,
+    RewriteQuestionResponse,
     SummarizeRequest,
     SummarizeResponse,
 )
 from app.rag.answering import answer_question
 from app.rag.embeddings import format_for_embedding
+from app.rag.rewriting import rewrite_question
 from app.rag.summarizing import summarize_text
 
 router = APIRouter(tags=["AI"])
@@ -42,6 +45,12 @@ def embeddings(
 @router.post("/chat")
 def chat(body: ChatRequest, gemini: Gemini) -> ChatResponse:
     return answer_question(gemini, body.question, body.chunks)
+
+
+@router.post("/rewrite-question")
+def rewrite(body: RewriteQuestionRequest, gemini: Gemini) -> RewriteQuestionResponse:
+    question = rewrite_question(gemini, body.question, body.history)
+    return RewriteQuestionResponse(question=question)
 
 
 @router.post("/summarize")

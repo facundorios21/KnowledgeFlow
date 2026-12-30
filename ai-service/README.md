@@ -21,6 +21,7 @@ flowchart LR
 | `POST /documents/process` | Recibe `file`, `documentId` y `mimeType` como `multipart/form-data` |
 | `POST /embeddings` | Convierte hasta 100 textos en vectores. `kind` distingue `document` de `query` |
 | `POST /chat` | Responde una pregunta usando solo los fragmentos recibidos, e indica cuáles usó |
+| `POST /rewrite-question` | Reescribe una repregunta para que se entienda sin la conversación |
 | `POST /summarize` | Resume un texto |
 
 Todos menos `/health` exigen el header `X-Internal-Service-Key`. Los errores tienen la forma `{"code", "message"}`: `429` y `5xx` son temporales y NestJS reintenta. El resto es permanente, incluido `501`, que indica que falta configurar la clave o el modelo.

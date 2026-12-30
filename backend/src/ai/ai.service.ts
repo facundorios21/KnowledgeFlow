@@ -8,6 +8,7 @@ import {
   EmbeddingKind,
   EmbeddingsResult,
   GroundedAnswer,
+  HistoryMessage,
   ProcessDocumentInput,
   ProcessedDocument,
 } from './ai.types';
@@ -40,6 +41,12 @@ const groundedAnswerSchema = Joi.object<GroundedAnswer>({
   answered: Joi.boolean().required(),
   answer: Joi.string().required(),
   citedChunkIds: Joi.array().items(Joi.string()).required(),
+})
+  .unknown()
+  .required();
+
+const rewrittenQuestionSchema = Joi.object<{ question: string }>({
+  question: Joi.string().required(),
 })
   .unknown()
   .required();
@@ -102,6 +109,12 @@ export class AiService {
   async answer(question: string, chunks: ContextChunk[]): Promise<GroundedAnswer> {
     const body = await this.post('/chat', { question, chunks });
     return this.validate(groundedAnswerSchema, body);
+  }
+
+  /** Turns a follow-up ("and the other one?") into a question that is clear on its own. */
+  async rewriteQuestion(question: string, history: HistoryMessage[]): Promise<string> {
+    const body = await this.post('/rewrite-question', { question, history });
+    return this.validate(rewrittenQuestionSchema, body).question;
   }
 
   async summarize(title: string, text: string): Promise<string> {

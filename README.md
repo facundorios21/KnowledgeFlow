@@ -181,7 +181,7 @@ docker compose up --build
 - [x] **FASE 6:** Document Processing (Extracción y chunking de PDF, DOCX, TXT).
 - [x] **FASE 7:** Embeddings & Vector Storage.
 - [x] **FASE 8:** Pipeline RAG con citación de fuentes.
-- [ ] **FASE 9:** Chat & Conversaciones contextuales.
+- [x] **FASE 9:** Chat & Conversaciones contextuales (API; la interfaz llega con la Fase 12).
 - [ ] **FASE 10:** Agente Autónomo con Tool Calling.
 - [ ] **FASE 11:** AI Security & Defensas contra Prompt Injection.
 - [ ] **FASE 12:** Frontend en React (Dashboard, Gestor documental, Chat).

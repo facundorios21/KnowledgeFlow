@@ -41,4 +41,5 @@ export const environmentValidationSchema = Joi.object({
   CHUNK_SIZE: Joi.number().default(500),
   CHUNK_OVERLAP: Joi.number().default(50),
   TOP_K: Joi.number().integer().min(1).max(50).default(5),
+  CHAT_HISTORY_MESSAGES: Joi.number().integer().min(0).max(50).default(6),
 });

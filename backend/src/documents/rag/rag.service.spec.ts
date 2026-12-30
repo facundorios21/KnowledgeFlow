@@ -20,7 +20,7 @@ describe('RagService', () => {
     score,
   });
 
-  const ai = { embed: jest.fn(), answer: jest.fn(), summarize: jest.fn() };
+  const ai = { embed: jest.fn(), answer: jest.fn(), rewriteQuestion: jest.fn(), summarize: jest.fn() };
   const chunks = { getText: jest.fn() };
   const vectorStore = { search: jest.fn() };
   const service = new RagService(
@@ -39,7 +39,7 @@ describe('RagService', () => {
   it('answers with the retrieved chunks and returns only the cited ones', async () => {
     ai.answer.mockResolvedValue({ answered: true, answer: '14 días', citedChunkIds: ['c1'] });
 
-    const result = await service.ask('¿Vacaciones?', document);
+    const result = await service.ask('¿Vacaciones?', [document]);
 
     expect(ai.embed).toHaveBeenCalledWith(['¿Vacaciones?'], 'query');
     expect(vectorStore.search).toHaveBeenCalledWith({
@@ -68,9 +68,24 @@ describe('RagService', () => {
     });
   });
 
+  it('searches and answers a follow-up as a question clear on its own', async () => {
+    const history = [{ role: 'user' as const, content: '¿Vacaciones?' }];
+    ai.rewriteQuestion.mockResolvedValue('¿Vacaciones con jornada parcial?');
+    ai.answer.mockResolvedValue({ answered: true, answer: '7', citedChunkIds: ['c1'] });
+
+    await service.ask('¿Y con jornada parcial?', [document], history);
+
+    expect(ai.rewriteQuestion).toHaveBeenCalledWith('¿Y con jornada parcial?', history);
+    expect(ai.embed).toHaveBeenCalledWith(['¿Vacaciones con jornada parcial?'], 'query');
+    expect(ai.answer).toHaveBeenCalledWith(
+      '¿Vacaciones con jornada parcial?',
+      expect.any(Array),
+    );
+  });
+
   it('asks to reprocess a document without vectors of the current model', async () => {
     vectorStore.search.mockResolvedValue([]);
-    await expect(service.ask('x', document)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.ask('x', [document])).rejects.toBeInstanceOf(ConflictException);
     expect(ai.answer).not.toHaveBeenCalled();
   });
 
@@ -84,7 +99,7 @@ describe('RagService', () => {
     [false, BadGatewayException],
   ])('translates AI failures (retryable: %s)', async (retryable, expected) => {
     ai.embed.mockRejectedValue(new AiServiceError('motivo', retryable));
-    const error = await service.ask('x', document).catch((e: unknown) => e);
+    const error = await service.ask('x', [document]).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(expected);
     expect((error as Error).message).toBe('motivo');
   });
