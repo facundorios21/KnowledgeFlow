@@ -131,6 +131,7 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ### FASE 12 — Frontend (Primera versión)
 - [x] **Ingreso y registro:** Delegados a Keycloak con Authorization Code + PKCE. Los tokens solo viven en memoria.
+- [x] **Pantallas de Keycloak:** Tema propio en español con el estilo de la app (`infrastructure/keycloak/themes/`).
 - [x] **Documentos:** Subida múltiple, búsqueda, filtro, estado actualizado, resumen, edición, reprocesamiento y borrado.
 - [x] **Chat:** Conversaciones, historial, elección de documentos, fuentes y aviso cuando falta información.
 - [x] **Docker:** `docker compose up --build` levanta los siete servicios.
@@ -193,7 +194,7 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 * `ExactVectorStore` compara la pregunta con todos los fragmentos permitidos: el tiempo crece con la cantidad de documentos.
 * Un documento largo puede agotar la cuota gratuita de Gemini y quedar en `FAILED`. Al reprocesarlo sigue desde donde quedó.
 * Al borrar un documento, las conversaciones conservan los fragmentos citados. Se eliminan al borrar la conversación.
-* Las pantallas de ingreso de Keycloak están en inglés.
+* La recuperación de contraseña no envía emails: falta configurar un servidor de correo (SMTP) en Keycloak.
 * No hay rate limiting propio sobre los endpoints de IA (Fase 11).
 * De los DOCX no se leen encabezados, pies de página ni notas al pie.
 * Los documentos que quedaron en `READY` antes de la Fase 7 no tienen embeddings: hay que reprocesarlos con `POST /documents/:id/process`.

@@ -42,6 +42,7 @@ services:
       KC_METRICS_ENABLED: "true"
     volumes:
       - ./infrastructure/keycloak:/opt/keycloak/data/import
+      - ./infrastructure/keycloak/themes:/opt/keycloak/themes
     ports:
       - "8080:8080"
     networks:

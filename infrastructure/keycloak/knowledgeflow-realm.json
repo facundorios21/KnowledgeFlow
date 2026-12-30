@@ -1,6 +1,10 @@
 {
   "realm": "KnowledgeFlow",
   "displayName": "KnowledgeFlow Platform",
+  "loginTheme": "knowledgeflow",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["es"],
+  "defaultLocale": "es",
   "enabled": true,
   "registrationAllowed": true,
   "registrationEmailAsUsername": false,
