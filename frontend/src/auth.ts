@@ -30,6 +30,11 @@ export async function getToken(): Promise<string> {
   return keycloak.token ?? '';
 }
 
+/** Only decides what to show: the API checks the role on every request. */
+export function isAdmin(): boolean {
+  return keycloak.tokenParsed?.realm_access?.roles.includes('ADMIN') ?? false;
+}
+
 export function getUserName(): string {
   const token = keycloak.tokenParsed as { name?: string; preferred_username?: string } | undefined;
   return token?.name || token?.preferred_username || '';

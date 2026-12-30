@@ -1,10 +1,13 @@
 # KnowledgeFlow: interfaz web
 
-SPA en React, TypeScript y Vite. Primera versión de la Fase 12: ingreso, documentos y chat.
+SPA en React, TypeScript y Vite. Todas las pantallas de la Fase 12.
 
 | Pantalla | Qué hace |
 | :--- | :--- |
 | Bienvenida | Ingreso y registro, que resuelve Keycloak (Authorization Code + PKCE) |
+| Inicio | Cantidad de documentos por estado y los más recientes |
+| Buscar | Fragmentos más parecidos en significado a lo que se busca |
+| Administración | Solo para el rol `ADMIN`: usuarios, documentos de todos y métricas básicas |
 | Documentos | Subida, búsqueda por texto, filtro por estado y actualización mientras se procesan |
 | Detalle | Datos, resumen, edición, reprocesamiento y borrado |
 | Chat | Conversaciones, historial, elección de documentos, fuentes de cada respuesta y modo agente |
@@ -36,6 +39,6 @@ Son públicas y se fijan al compilar: `VITE_API_URL`, `VITE_KEYCLOAK_URL`, `VITE
 
 Explica los límites, los pasos y los mensajes reales. Al cambiar alguno en `backend`, `ai-service` o Keycloak, hay que actualizar también sus textos y `src/manual/logic.ts`, que copia las reglas que usan los ejemplos.
 
-## Pendiente de la Fase 12
+## Avisos en vivo
 
-Panel de inicio, búsqueda por significado, administración y actualizaciones por WebSocket (hoy consulta el estado cada 1,5 segundos).
+El backend avisa por WebSocket (Socket.IO) cuando un documento termina de procesarse o falla. El aviso solo dice qué documento cambió, y la interfaz vuelve a pedir los datos a la API. Si la conexión no funciona, consulta el estado cada 10 segundos.

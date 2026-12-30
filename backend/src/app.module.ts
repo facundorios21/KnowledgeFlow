@@ -16,6 +16,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { HealthModule } from './health/health.module';
 import { DocumentsModule } from './documents/documents.module';
 import { ChatModule } from './chat/chat.module';
+import { AdminModule } from './admin/admin.module';
 import { RateLimitGuard } from './rate-limit/rate-limit.guard';
 import { RateLimitModule } from './rate-limit/rate-limit.module';
 import { QueuesModule } from './queues/queues.module';
@@ -44,6 +45,7 @@ import { QueuesModule } from './queues/queues.module';
     QueuesModule,
     DocumentsModule,
     ChatModule,
+    AdminModule,
     RateLimitModule,
   ],
   providers: [

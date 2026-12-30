@@ -127,5 +127,19 @@ describe('UsersService', () => {
         }),
       );
     });
+
+    it('takes the ADMIN role away when Keycloak does', async () => {
+      const save = jest.fn();
+      const former = { name: 'Ana', role: UserRole.ADMIN, save };
+      mockUserModel.findOne.mockReturnValue({ exec: jest.fn().mockResolvedValue(former) });
+      const result = await service.findOrCreateFromKeycloak({
+        keycloakUserId: 'kc-1',
+        email: 'ana@test.com',
+        name: 'Ana',
+        roles: ['USER'],
+      });
+      expect(result.role).toBe(UserRole.USER);
+      expect(save).toHaveBeenCalled();
+    });
   });
 });

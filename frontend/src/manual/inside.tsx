@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+
 import {
   AgentDemo,
   AngleDemo,
@@ -142,6 +144,7 @@ export function Identity() {
         Hay dos roles. Un <strong>usuario</strong> ve solo lo que subió. Un{' '}
         <strong>administrador</strong> ve y usa los documentos de todos. Si administrás el sistema,
         tenelo en cuenta: una pregunta sin documentos elegidos busca en los de todo el mundo.
+        Hay más en <Link to="/manual/administracion">Si administrás la aplicación</Link>.
       </p>
       <Demo title="Quién puede hacer qué" hint="Elegí una persona y una acción sobre un documento ajeno o propio.">
         <PermissionDemo />
@@ -205,6 +208,18 @@ export function Uploading() {
       <p>
         La cola también evita trabajo repetido: si pedís procesar un documento que ya está esperando,
         no se anota dos veces. Y al reintentar, se aprovechan los fragmentos que ya estaban listos.
+      </p>
+      <h2>Cómo se entera la pantalla</h2>
+      <p>
+        En un pedido común, el que empieza a hablar es siempre tu navegador. Para saber si algo terminó
+        tendría que preguntar una y otra vez, como un chico en un viaje largo: "¿ya llegamos?".
+      </p>
+      <p>
+        Por eso, al entrar se abre una línea que queda conectada, llamada{' '}
+        <Term id="websocket">WebSocket</Term>. Es como dejar el teléfono descolgado: el backend avisa
+        apenas un documento queda listo o falla. El aviso solo dice cuál cambió. Para ver el contenido, la
+        interfaz hace un pedido normal, con los controles de siempre. Si la línea se corta, pregunta cada
+        10 segundos hasta que vuelva.
       </p>
       <Quiz
         question="Subís un archivo y cerrás la pestaña enseguida, cuando ya decía &quot;Procesando&quot;. ¿Qué pasa?"
@@ -322,7 +337,7 @@ export function Meaning() {
       <p>
         Cuando preguntás algo, tu pregunta también se convierte en un vector. El backend lo compara con el
         de cada fragmento que podés leer y se queda con los más parecidos. Esa cantidad se conoce como{' '}
-        <Term id="topk">top K</Term>, y acá es 5.
+        <Term id="topk">top K</Term>: son 5 en el chat y 10 en la pantalla <Link to="/buscar">Buscar</Link>.
       </p>
       <Demo
         title="Compará las dos formas de buscar"
@@ -332,8 +347,8 @@ export function Meaning() {
       </Demo>
       <p>
         Los resultados son siempre los más parecidos, no necesariamente buenos. Si ningún fragmento habla
-        del tema, igual aparecen cinco, solo que lejanos. Decidir si alcanzan para responder es trabajo
-        del paso siguiente.
+        del tema, igual aparecen, solo que lejanos. En Buscar los evaluás vos. En el chat, decidir si
+        alcanzan para responder es trabajo del paso siguiente.
       </p>
       <h2>Dos detalles</h2>
       <ul>
@@ -512,6 +527,9 @@ export function Security() {
         <li>
           <strong>Al procesar un documento,</strong> todo su texto, en fragmentos, para calcular los
           vectores.
+        </li>
+        <li>
+          <strong>Al buscar,</strong> lo que escribiste. La comparación con tus documentos se hace acá.
         </li>
         <li>
           <strong>Al preguntar,</strong> tu pregunta y los fragmentos elegidos, con el título de cada

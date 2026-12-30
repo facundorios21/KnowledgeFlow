@@ -1,11 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
 
-import { getUserName, keycloak, startAuth } from './auth';
+import { getUserName, isAdmin, keycloak, startAuth } from './auth';
+import { AdminPage } from './pages/AdminPage';
 import { ChatPage } from './pages/ChatPage';
 import { DocumentPage } from './pages/DocumentPage';
 import { DocumentsPage } from './pages/DocumentsPage';
+import { HomePage } from './pages/HomePage';
+import { SearchPage } from './pages/SearchPage';
 import { Welcome } from './pages/Welcome';
+import { useRealtime } from './realtime';
 
 // Long and rarely opened: it is only downloaded when needed
 const Manual = lazy(() => import('./manual/Manual'));
@@ -22,6 +26,8 @@ export function App() {
     );
   }, []);
 
+  useRealtime(session === 'in');
+
   if (session === 'loading') return <p className="splash">Cargando…</p>;
   if (session !== 'in') return <Welcome failed={session === 'error'} />;
 
@@ -32,8 +38,13 @@ export function App() {
           Knowledge<mark>Flow</mark>
         </Link>
         <nav aria-label="Principal">
+          <NavLink to="/" end>
+            Inicio
+          </NavLink>
           <NavLink to="/documentos">Documentos</NavLink>
+          <NavLink to="/buscar">Buscar</NavLink>
           <NavLink to="/chat">Chat</NavLink>
+          {isAdmin() && <NavLink to="/admin">Administración</NavLink>}
           <NavLink to="/manual">Manual</NavLink>
         </nav>
         <span className="who">{getUserName()}</span>
@@ -45,6 +56,9 @@ export function App() {
         </button>
       </header>
       <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/buscar" element={<SearchPage />} />
+        {isAdmin() && <Route path="/admin" element={<AdminPage />} />}
         <Route path="/documentos" element={<DocumentsPage />} />
         <Route path="/documentos/:id" element={<DocumentPage />} />
         <Route path="/chat/:id?" element={<ChatPage />} />
@@ -56,7 +70,7 @@ export function App() {
             </Suspense>
           }
         />
-        <Route path="*" element={<Navigate to="/documentos" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>
   );

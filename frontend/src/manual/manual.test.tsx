@@ -30,16 +30,16 @@ describe('manual', () => {
       await userEvent.click(next);
       seen.push(screen.getByRole('heading', { level: 1 }).textContent);
     }
-    expect(new Set(seen).size).toBe(13);
+    expect(new Set(seen).size).toBe(15);
     expect(seen.at(-1)).toBe('Glosario');
   });
 
   it('remembers the chapters answered correctly, and only those', async () => {
     open('/manual/empezar');
     await userEvent.click(screen.getByRole('button', { name: 'Lo busca en internet' }));
-    expect(screen.getByText('0 de 12 capítulos comprobados')).toBeTruthy();
+    expect(screen.getByText('0 de 14 capítulos comprobados')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Avisa que no tiene información suficiente' }));
-    expect(screen.getByText('1 de 12 capítulos comprobados')).toBeTruthy();
+    expect(screen.getByText('1 de 14 capítulos comprobados')).toBeTruthy();
 
     cleanup();
     open('/manual/chat');

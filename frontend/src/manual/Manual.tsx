@@ -5,7 +5,7 @@ import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router';
 import { Agent, Answers, Fragments, Identity, Meaning, Pieces, Security, Uploading } from './inside';
 import { Glossary, Problems } from './reference';
 import { OnCorrect } from './ui';
-import { Start, UsingChat, UsingDocuments } from './using';
+import { Start, UsingAdmin, UsingChat, UsingDocuments, UsingSearch } from './using';
 
 interface Chapter {
   path: string;
@@ -19,7 +19,9 @@ const PARTS: [name: string, chapters: Chapter[]][] = [
     [
       { path: 'empezar', title: 'Para empezar', Content: Start },
       { path: 'documentos', title: 'Tus documentos', Content: UsingDocuments },
+      { path: 'buscar', title: 'Buscar por significado', Content: UsingSearch },
       { path: 'chat', title: 'Preguntar en el chat', Content: UsingChat },
+      { path: 'administracion', title: 'Si administrás la aplicación', Content: UsingAdmin },
     ],
   ],
   [

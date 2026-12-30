@@ -18,9 +18,9 @@ const PROBLEMS: [group: string, items: [error: ApiError, why: string, fix: strin
     ],
   ],
   [
-    'Al preguntar o resumir',
+    'Al preguntar, buscar o resumir',
     [
-      [new ApiError(503, 'Gemini is temporarily unavailable'), 'El servicio de Google está sobrecargado o no hay conexión.', 'Esperá un momento y reintentá. Tu pregunta vuelve al cuadro de texto para que no la escribas otra vez.'],
+      [new ApiError(503, 'Gemini is temporarily unavailable'), 'El servicio de Google está sobrecargado o no hay conexión.', 'Esperá un momento y reintentá. En el chat, tu pregunta vuelve al cuadro de texto para que no la escribas otra vez.'],
       [new ApiError(503, 'The Gemini quota was exceeded'), 'Se gastó lo que permite el plan de Gemini para toda la aplicación.', 'Esperá. Si pasa seguido, avisale a quien administra el sistema.'],
       [new ApiError(429, 'Rate limit reached. Try again in 40 seconds'), 'Es tu propio límite: por minuto, por hora o por día.', 'Esperá el tiempo que indica.'],
       [new ApiError(409, 'There are no READY documents'), 'No subiste nada, o todavía se está procesando.', 'Subí un documento y esperá a que diga "Listo".'],
@@ -61,6 +61,10 @@ export function Problems() {
       <p>No es un error: no encontró un fragmento que lo dijera con claridad. Probá, en este orden:</p>
       <ol>
         <li>Preguntá de forma más concreta, nombrando el tema.</li>
+        <li>
+          Buscalo en <Link to="/buscar">Buscar</Link>, que muestra más fragmentos, para saber en qué
+          documento está.
+        </li>
         <li>Empezá una conversación nueva y elegí solo el documento donde está.</li>
         <li>Encendé el modo agente, que puede buscar varias veces con palabras distintas.</li>
         <li>
@@ -101,7 +105,7 @@ export function Glossary() {
       <p className="lead">Todas las palabras técnicas del manual, en lenguaje común.</p>
       <input
         type="search"
-        className="search"
+        className="lookup"
         aria-label="Buscar en el glosario"
         placeholder="Buscar una palabra"
         value={search}

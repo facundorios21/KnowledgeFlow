@@ -14,6 +14,29 @@ export function Status({ value }: { value: DocumentStatus }) {
   return <span className={`status ${value.toLowerCase()}`}>{STATUS[value]}</span>;
 }
 
+interface PagerProps {
+  page: number;
+  totalPages: number;
+  onChange: (page: number) => void;
+}
+
+export function Pager({ page, totalPages, onChange }: PagerProps) {
+  if (totalPages <= 1) return null;
+  return (
+    <div className="row pager">
+      <button disabled={page <= 1} onClick={() => onChange(page - 1)}>
+        Anterior
+      </button>
+      <span>
+        Página {page} de {totalPages}
+      </span>
+      <button disabled={page >= totalPages} onClick={() => onChange(page + 1)}>
+        Siguiente
+      </button>
+    </div>
+  );
+}
+
 export function ErrorNote({ error }: { error: unknown }) {
   return error ? (
     <p className="error" role="alert">

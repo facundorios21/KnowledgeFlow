@@ -23,15 +23,15 @@ const LINKS: [Node, Node][] = [
 /** The path goes through its nodes in order. With only one, that piece works on its own. */
 type Step = [path: Node[], title: string, text: string];
 
-const JOURNEYS: Record<'login' | 'upload' | 'ask', Step[]> = {
+const JOURNEYS: Record<'login' | 'upload' | 'search' | 'ask', Step[]> = {
   login: [
     [['nav', 'kc'], 'Tocás "Ingresar"', 'La interfaz no te pide la contraseña: te manda a la pantalla de Keycloak, que es quien se ocupa de las cuentas.'],
     [['kc', 'pg'], 'Keycloak comprueba quién sos', 'Compara lo que escribiste con lo que tiene guardado en su propia base de datos.'],
     [['kc', 'nav'], 'Te entrega un pase', 'Tu navegador vuelve a la aplicación con un pase temporal, el token. La contraseña quedó en Keycloak.'],
-    [['nav', 'back'], 'Primer pedido', 'La interfaz pide la lista de documentos y adjunta el token.'],
+    [['nav', 'back'], 'Primer pedido', 'La interfaz pide tus documentos y adjunta el token.'],
     [['back', 'kc'], 'El backend busca cómo comprobar el pase', 'Le pide a Keycloak sus claves públicas, que sirven para verificar la firma del token. Las recuerda, así que no pregunta en cada pedido.'],
     [['back', 'mongo'], 'Busca tu perfil', 'Si es la primera vez que entrás, crea uno con tu nombre, tu correo y tu rol. Nunca con tu contraseña.'],
-    [['back', 'nav'], 'Ya estás adentro', 'La interfaz recibe tu lista de documentos y la muestra.'],
+    [['back', 'nav'], 'Ya estás adentro', 'La interfaz recibe los datos y muestra el inicio.'],
   ],
   upload: [
     [['nav', 'back'], 'Soltás un archivo', 'La interfaz lo envía al backend junto con tu token.'],
@@ -43,7 +43,15 @@ const JOURNEYS: Record<'login' | 'upload' | 'ask', Step[]> = {
     [['back', 'ia', 'back'], 'Lectura', 'El servicio de IA extrae el texto, lo limpia y lo parte en fragmentos cortos. Hasta acá no participa Gemini.'],
     [['back', 'ia', 'gemini'], 'Traducción a números', 'Los fragmentos van a Gemini en tandas de hasta 100. Por cada uno devuelve un vector: 768 números que representan su significado.'],
     [['back', 'mongo'], 'Todo a la base', 'Guarda cada fragmento con su vector y cambia el estado a "Listo".'],
-    [['nav', 'back'], 'La pantalla se entera', 'Mientras hay algo procesándose, la interfaz vuelve a preguntar por el estado cada un segundo y medio. Por eso cambia sola.'],
+    [['back', 'nav'], 'Te avisa', 'El backend le manda a tu navegador un aviso con el documento que cambió, sin que nadie se lo pida. La interfaz pide los datos nuevos y el estado cambia solo.'],
+  ],
+  search: [
+    [['nav', 'back'], 'Escribís qué buscás', 'Viaja con tu token.'],
+    [['back', 'redis'], 'Cuenta el uso', 'Una búsqueda gasta lo mismo que una pregunta: suma uno a tus consultas del minuto y del día.'],
+    [['back', 'mongo'], 'Qué podés leer', 'Busca los documentos listos a los que tenés acceso.'],
+    [['back', 'ia', 'gemini'], 'Tu frase se vuelve números', 'Gemini la convierte en un vector. Es lo único que hace en una búsqueda: no redacta nada.'],
+    [['back', 'mongo'], 'Comparación', 'El backend compara ese vector con el de cada fragmento permitido y se queda con los 10 más parecidos.'],
+    [['back', 'nav'], 'Ves los fragmentos', 'Tal como están en los documentos, del más parecido al menos.'],
   ],
   ask: [
     [['nav', 'back'], 'Enviás una pregunta', 'Viaja con tu token y, si elegiste algunos documentos, con esa selección.'],
@@ -112,7 +120,7 @@ export function Journey() {
     <>
       <Choices
         label="Seguir el recorrido de:"
-        options={{ login: 'Ingresar', upload: 'Subir un documento', ask: 'Hacer una pregunta' }}
+        options={{ login: 'Ingresar', upload: 'Subir un documento', search: 'Buscar', ask: 'Hacer una pregunta' }}
         value={journey}
         onChange={setJourney}
       />

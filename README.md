@@ -184,7 +184,7 @@ docker compose up --build
 - [x] **FASE 9:** Chat & Conversaciones contextuales (API; la interfaz llega con la Fase 12).
 - [x] **FASE 10:** Agente Autónomo con Tool Calling.
 - [x] **FASE 11:** AI Security & Defensas contra Prompt Injection.
-- [ ] **FASE 12:** Frontend en React. Primera versión lista: ingreso, documentos y chat. Faltan panel de inicio, administración y WebSockets.
+- [x] **FASE 12:** Frontend en React: inicio, documentos, búsqueda, chat, administración y avisos en vivo.
 - [ ] **FASE 13:** Testing Integral (Jest, Pytest, AI evaluations).
 - [ ] **FASE 14:** Docker Production Hardening.
 - [ ] **FASE 15:** CI/CD con GitHub Actions.

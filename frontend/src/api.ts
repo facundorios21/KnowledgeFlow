@@ -19,6 +19,39 @@ export interface Doc {
   createdAt: string;
 }
 
+export interface DocumentStats {
+  total: number;
+  ready: number;
+  pending: number;
+  failed: number;
+}
+
+export interface AdminMetrics {
+  users: number;
+  documents: DocumentStats;
+  storedBytes: number;
+  conversations: number;
+  questionsLastWeek: number;
+}
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: 'ADMIN' | 'USER';
+  documents: number;
+  storedBytes: number;
+}
+
+export interface AdminDocument {
+  id: string;
+  title: string;
+  status: DocumentStatus;
+  size: number;
+  ownerName: string | null;
+  createdAt: string;
+}
+
 export interface Page<T> {
   data: T[];
   total: number;
@@ -116,6 +149,9 @@ export const api = {
     }
     return request<Page<Doc>>('GET', `documents?${query}`);
   },
+  getStats: () => request<DocumentStats>('GET', 'documents/stats'),
+  searchFragments: (query: string) =>
+    request<Source[]>('POST', 'documents/search', { query, limit: 10 }),
   getDocument: (id: string) => request<Doc>('GET', `documents/${id}`),
   uploadDocument: (file: File) => {
     const form = new FormData();
@@ -128,6 +164,14 @@ export const api = {
   reprocessDocument: (id: string) => request<Doc>('POST', `documents/${id}/process`),
   summarizeDocument: (id: string) =>
     request<{ summary: string }>('POST', `documents/${id}/summarize`),
+
+  getMetrics: () => request<AdminMetrics>('GET', 'admin/metrics'),
+  listUsers: (page: number) => request<Page<AdminUser>>('GET', `admin/users?page=${page}`),
+  listAllDocuments: (page: number, ownerId?: string) =>
+    request<Page<AdminDocument>>(
+      'GET',
+      `admin/documents?page=${page}${ownerId ? `&ownerId=${ownerId}` : ''}`,
+    ),
 
   sendMessage: (body: ChatRequest) => request<ChatReply>('POST', 'chat', body),
   listConversations: (page: number) =>

@@ -12,7 +12,8 @@ export function Start() {
       <h2>Los primeros cinco minutos</h2>
       <ol>
         <li>
-          Entrá a <Link to="/documentos">Documentos</Link> y soltá un archivo PDF, DOCX o TXT.
+          Desde <Link to="/">Inicio</Link>, que muestra cuántos documentos hay y en qué estado, entrá
+          a <Link to="/documentos">Documentos</Link> y soltá un archivo PDF, DOCX o TXT.
         </li>
         <li>
           Esperá a que su estado pase de "Procesando" a "Listo". Suele tardar unos segundos, y más si
@@ -39,8 +40,8 @@ export function Start() {
         el <Link to="/manual/glosario">glosario</Link>.
       </p>
       <p>
-        Los tres primeros capítulos alcanzan para usar la aplicación. Los siguientes cuentan qué pasa
-        por dentro, con piezas para tocar y probar. Nada de lo que hagas en ellas afecta a tus
+        La primera parte alcanza para usar la aplicación. La segunda cuenta qué pasa por
+        dentro, con piezas para tocar y probar. Nada de lo que hagas en ellas afecta a tus
         documentos.
       </p>
       <Quiz
@@ -81,7 +82,10 @@ export function UsingDocuments() {
       <h2>Los estados</h2>
       <dl className="states">
         <dt className="status processing">Procesando</dt>
-        <dd>Se está leyendo. Podés salir de la página: el trabajo sigue igual.</dd>
+        <dd>
+          Se está leyendo. Podés salir de la página: el trabajo sigue igual. Si te quedás, el estado
+          cambia solo.
+        </dd>
         <dt className="status ready">Listo</dt>
         <dd>Ya se puede usar en el chat.</dd>
         <dt className="status failed">Falló</dt>
@@ -115,7 +119,7 @@ export function UsingDocuments() {
       <h2>El buscador de esta pantalla</h2>
       <p>
         Busca las letras que escribís en el título, la descripción y las etiquetas. No mira adentro de
-        los documentos: para eso está el chat. Por eso conviene poner títulos claros y etiquetas
+        los documentos: para eso están <Link to="/buscar">Buscar</Link> y el chat. Por eso conviene poner títulos claros y etiquetas
         como "legales" o "2026".
       </p>
       <Quiz
@@ -125,6 +129,110 @@ export function UsingDocuments() {
           ['Porque el borrado tarda un rato', 'El borrado es inmediato.'],
           ['Porque el archivo sigue en el sistema', 'El archivo y su contenido ya no están.'],
           ['Porque cada respuesta guarda una copia de los fragmentos que usó', 'Así siempre podés ver en qué se basó. Desaparece cuando borrás la conversación.'],
+        ]}
+      />
+    </>
+  );
+}
+
+export function UsingSearch() {
+  return (
+    <>
+      <p className="lead">
+        <Link to="/buscar">Buscar</Link> encuentra las partes de tus documentos que hablan de un tema,
+        aunque usen otras palabras.
+      </p>
+      <h2>Qué muestra</h2>
+      <p>
+        Escribís una idea, como "cuántos días de descanso tengo", y aparecen los 10{' '}
+        <Term id="fragmento">fragmentos</Term> más parecidos, con su documento y, en los PDF, la página.
+        Los primeros son los más cercanos. Busca en todos los documentos que podés ver y que estén
+        listos.
+      </p>
+      <h2>Siempre muestra algo</h2>
+      <p>
+        Los resultados son los más parecidos que haya, aunque no hablen de lo que buscás. Que aparezcan 10
+        no quiere decir que los 10 sirvan. Si ya el primero no tiene que ver, lo más probable es que el
+        tema no esté en tus documentos.
+      </p>
+      <h2>Tres formas de encontrar algo</h2>
+      <ul>
+        <li>
+          <strong>Sabés cómo se llama el documento.</strong> Usá el buscador de{' '}
+          <Link to="/documentos">Documentos</Link>, que mira títulos y etiquetas y no gasta consultas.
+        </li>
+        <li>
+          <strong>Querés ver qué dicen los textos sobre un tema.</strong> Usá Buscar. Te muestra los
+          originales y sacás tus propias conclusiones.
+        </li>
+        <li>
+          <strong>Querés una respuesta.</strong> Usá el <Link to="/chat">Chat</Link>. Hace una búsqueda
+          parecida y además redacta, o te avisa si no alcanza para responder.
+        </li>
+      </ul>
+      <p>
+        Cada búsqueda cuenta como una consulta, igual que una pregunta. El motivo está en{' '}
+        <Link to="/manual/significado">El significado en números</Link>.
+      </p>
+      <Quiz
+        question="Buscás &quot;garantía del auto&quot; y aparecen 10 fragmentos sobre alquileres. ¿Qué significa?"
+        correct={2}
+        options={[
+          ['Que la búsqueda falló', 'Funcionó: mostró lo más parecido que encontró.'],
+          ['Que hay que cambiar las palabras hasta acertar', 'La búsqueda compara significados, así que probar sinónimos cambia poco.'],
+          ['Que probablemente ningún documento hable de eso', 'Siempre aparecen los más parecidos, aunque estén lejos del tema.'],
+        ]}
+      />
+    </>
+  );
+}
+
+export function UsingAdmin() {
+  return (
+    <>
+      <p className="lead">
+        Quien tiene el <Term id="rol">rol</Term> de administrador ve una sección más, Administración. Este
+        capítulo también le sirve al resto, para saber qué se puede ver de su cuenta.
+      </p>
+      <h2>Qué hay en Administración</h2>
+      <ul>
+        <li>
+          <strong>Números generales.</strong> Cuántos usuarios, documentos y conversaciones hay, cuántos
+          documentos fallaron, cuánto ocupan los archivos y cuántas preguntas se hicieron en los últimos
+          7 días.
+        </li>
+        <li>
+          <strong>Usuarios.</strong> El nombre, el correo y el rol de cada persona, y cuántos documentos
+          subió. Al tocar un nombre se ven solo los suyos.
+        </li>
+        <li>
+          <strong>Documentos de todos.</strong> Con su dueño. Se pueden abrir, editar, volver a procesar
+          y borrar.
+        </li>
+      </ul>
+      <h2>Qué no se ve</h2>
+      <p>
+        Las conversaciones ajenas. Se cuentan, pero nadie puede leerlas, tampoco un administrador. Y las
+        contraseñas, que están guardadas aparte, en <Term id="keycloak">Keycloak</Term>.
+      </p>
+      <h2>El resto de la aplicación también cambia</h2>
+      <p>
+        Para un administrador, Inicio, Documentos, Buscar y el chat incluyen los documentos de todas las
+        personas. Si querés una respuesta basada solo en los tuyos, elegilos al empezar la conversación.
+      </p>
+      <h2>Quién da y quita el rol</h2>
+      <p>
+        Se hace en Keycloak, no desde esta aplicación. El cambio viaja en el{' '}
+        <Term id="token">token</Term>, así que se nota cuando la persona recibe uno nuevo: como mucho a
+        los 15 minutos, o al volver a ingresar.
+      </p>
+      <Quiz
+        question="¿Qué puede ver un administrador de tu cuenta?"
+        correct={0}
+        options={[
+          ['Tus documentos, pero no tus conversaciones', 'De tus conversaciones solo se sabe cuántas hay entre todas las personas.'],
+          ['Todo, incluidas las conversaciones', 'Las conversaciones son privadas, también para los administradores.'],
+          ['Solo cuántos documentos subiste', 'También puede abrirlos. Tenelo en cuenta antes de subir algo personal.'],
         ]}
       />
     </>
@@ -188,7 +296,7 @@ export function UsingChat() {
       </ul>
       <h2>Tus límites</h2>
       <p>
-        Cada persona puede hacer 10 consultas por minuto y 200 por día, sumando preguntas y resúmenes.
+        Cada persona puede hacer 10 consultas por minuto y 200 por día, sumando preguntas, búsquedas y resúmenes.
         También puede subir o volver a procesar 30 archivos por hora. Son los valores iniciales: quien
         administra el sistema puede cambiarlos.
       </p>

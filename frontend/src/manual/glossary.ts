@@ -31,7 +31,8 @@ export const GLOSSARY = {
   servidor: ['Servidor', 'Computadora, o programa, que espera pedidos y los responde. Puede estar en otro país o ser tu propia PC.'],
   solapamiento: ['Solapamiento', 'Texto que se repite entre el final de un fragmento y el comienzo del siguiente, para no cortar una idea a la mitad.'],
   token: ['Token de acceso', 'Pase temporal que recibe tu navegador cuando ingresás. Lo muestra en cada pedido para demostrar quién sos.'],
-  topk: ['Top K', 'Cantidad de fragmentos que se eligen en cada búsqueda. Acá son los 5 más parecidos a la pregunta.'],
+  topk: ['Top K', 'Cantidad de fragmentos que se eligen en cada búsqueda. En el chat son los 5 más parecidos a la pregunta, y en la pantalla Buscar, 10.'],
+  websocket: ['WebSocket', 'Conexión que queda abierta entre el navegador y el servidor, para que el servidor pueda avisar algo sin que se lo pregunten.'],
   vector: ['Vector', 'Lista ordenada de números. Se puede pensar como una flecha que apunta en una dirección.'],
 } as const satisfies Record<string, readonly [name: string, text: string]>;
 

@@ -95,7 +95,7 @@
 .manual .problem { border-bottom: 1px solid var(--line); }
 .manual .problem summary { padding: 12px 0; font-weight: 550; cursor: pointer; }
 .manual .problem p { margin: 0 0 12px 18px; }
-.manual .search { width: 100%; }
+.manual .lookup { width: 100%; }
 .manual .glossary dt { font-weight: 600; }
 .manual .glossary dd { margin: 2px 0 18px; }
 

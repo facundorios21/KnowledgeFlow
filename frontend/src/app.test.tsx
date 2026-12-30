@@ -6,10 +6,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { errorText, ApiError } from './errors';
 import { formatSize } from './format';
+import { AdminPage } from './pages/AdminPage';
 import { ChatPage } from './pages/ChatPage';
 import { DocumentsPage } from './pages/DocumentsPage';
+import { HomePage } from './pages/HomePage';
+import { SearchPage } from './pages/SearchPage';
+import { useRealtime } from './realtime';
 
 vi.mock('./auth', () => ({ getToken: () => Promise.resolve('token') }));
+const { listeners, socket } = vi.hoisted(() => {
+  const listeners: Record<string, (reason?: string) => void> = {};
+  const on = (event: string, listener: () => void) => (listeners[event] = listener);
+  return { listeners, socket: { on, connect: vi.fn(), disconnect: vi.fn() } };
+});
+vi.mock('socket.io-client', () => ({ io: () => socket }));
 
 const page = (data: object[]) => ({ data, total: data.length, page: 1, totalPages: 1 });
 const doc = { id: 'd1', title: 'Reglamento', status: 'READY', tags: [], size: 2048, createdAt: '2026-12-30T00:00:00Z' };
@@ -24,11 +34,20 @@ const fetchMock = vi.fn((url: string, init: RequestInit) => {
   return Promise.resolve(new Response(JSON.stringify(body), { status }));
 });
 
+function Realtime() {
+  useRealtime(true);
+  return null;
+}
+
 const open = (path: string) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
+        <Realtime />
         <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/buscar" element={<SearchPage />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="/documentos" element={<DocumentsPage />} />
           <Route path="/chat/:id?" element={<ChatPage />} />
         </Routes>
@@ -102,6 +121,50 @@ describe('documents', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/^a\.pdf: .*dañado/);
     await vi.waitFor(() => expect(uploads).toBe(2));
   });
+});
+
+it('updates the home page when the server says that a document changed', async () => {
+  routes['GET documents/stats'] = () => [200, { total: 7, ready: 4, pending: 2, failed: 1 }];
+  open('/');
+  expect((await screen.findByText('Pendientes')).nextSibling?.textContent).toBe('2');
+  routes['GET documents/stats'] = () => [200, { total: 7, ready: 6, pending: 0, failed: 1 }];
+  listeners.document!();
+  await vi.waitFor(() =>
+    expect(screen.getByText('Pendientes').nextSibling?.textContent).toBe('0'),
+  );
+});
+
+it('connects again when the server closes the connection', () => {
+  vi.useFakeTimers();
+  open('/documentos');
+  listeners.disconnect!('io server disconnect');
+  vi.runOnlyPendingTimers();
+  vi.useRealTimers();
+  expect(socket.connect).toHaveBeenCalledOnce();
+});
+
+it('searches by meaning only when asked to', async () => {
+  const search = vi.fn((): [number, unknown] => [200, [source]]);
+  routes['POST documents/search'] = search;
+  open('/buscar');
+  await userEvent.type(screen.getByLabelText('Qué buscás'), 'descanso');
+  expect(search).not.toHaveBeenCalled();
+  await userEvent.keyboard('{Enter}');
+  expect(await screen.findByText(/Son 14 días/)).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Reglamento' }).getAttribute('href')).toBe('/documentos/d1');
+  expect(search).toHaveBeenCalledOnce();
+});
+
+it('shows the administrator the documents of one user', async () => {
+  const stats = { total: 1, ready: 1, pending: 0, failed: 0 };
+  const user = { id: 'u1', name: 'Ana', email: 'ana@x.com', role: 'USER', documents: 1, storedBytes: 2048 };
+  routes['GET admin/metrics'] = () => [200, { users: 1, documents: stats, storedBytes: 2048, conversations: 0, questionsLastWeek: 3 }];
+  routes['GET admin/users'] = () => [200, page([user])];
+  routes['GET admin/documents'] = () => [200, page([{ ...doc, ownerName: 'Ana' }])];
+  open('/admin');
+  await userEvent.click(await screen.findByRole('button', { name: 'Ana' }));
+  expect(await screen.findByText('Documentos de Ana')).toBeTruthy();
+  expect(fetchMock.mock.calls.some(([url]) => url.endsWith('admin/documents?page=1&ownerId=u1'))).toBe(true);
 });
 
 it('explains errors in Spanish, without showing the internal text', () => {
