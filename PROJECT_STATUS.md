@@ -6,8 +6,8 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## Estado General
 
-* **Fase Actual:** `FASE 12 — Frontend`
-* **Progreso Global:** 13 / 18 fases implementadas (Fases 0 a 12).
+* **Fase Actual:** `FASE 13 — Testing`
+* **Progreso Global:** 14 / 18 fases implementadas (Fases 0 a 13).
 * **Fecha de Última Actualización:** 2026-12-30
 
 ---
@@ -142,11 +142,18 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 - [x] **Correcciones:** Los nombres de archivo con tildes se guardan bien, y quitar el rol `ADMIN` en Keycloak ahora lo quita también en la aplicación.
 - [x] **Testing:** 121 tests en `ai-service`, 128 unitarios y 32 E2E en `backend`, 9 en `frontend`.
 
+### FASE 13 — Testing (Implementada)
+- [x] **Seguridad (`backend/test/security.e2e-spec.ts`):** Recorre todas las rutas de la API sin sesión, prueba cada acción sobre un documento ajeno, y comprueba los límites de uso, los ids inválidos y que los errores internos no muestren detalles.
+- [x] **Casos de IA del plan:** Los casos 1 a 3 (respuesta con fuente, sin respuesta e instrucciones escondidas) están en `ai-service/evals/` y se corren a mano. El 4 (documento ajeno) y el 5 (documento corrupto) son E2E del backend.
+- [x] **Archivos y pantalla del documento:** Tests del guardado en disco y de resumir, reprocesar y borrar desde la interfaz.
+- [x] **Correcciones que salieron de los tests:** Un archivo enorme se corta al llegar al límite en vez de cargarse entero en memoria, un id mal escrito da 400 en vez de 500, y reprocesar con la cola caída deja el documento en `FAILED` en vez de `PROCESSING` para siempre.
+- [x] **CI:** Cada pull request corre lint, tipos y tests de las tres partes, y los E2E con los servicios de Docker.
+- [x] **Testing:** 121 tests en `ai-service`, 148 unitarios y 50 E2E en `backend`, 20 en `frontend`.
+
 ---
 
 ## 2. Funcionalidades Pendientes (Próximas Fases)
 
-- [ ] **FASE 13 — Testing:** Cobertura exhaustiva (unit, integration, e2e, AI evaluation).
 - [ ] **FASE 14 — Docker & Production Hardening:** Optimización de imágenes de producción y redes.
 - [ ] **FASE 15 — CI/CD:** GitHub Actions workflows para linting, typecheck, testing y docker builds.
 - [ ] **FASE 16 — Observability:** Logs estructurados, métricas de latencia y monitoreo de costos LLM.
@@ -201,7 +208,6 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 * Un documento largo puede agotar la cuota gratuita de Gemini y quedar en `FAILED`. Al reprocesarlo sigue desde donde quedó.
 * Al borrar un documento, las conversaciones conservan los fragmentos citados. Se eliminan al borrar la conversación.
 * La recuperación de contraseña no envía emails: falta configurar un servidor de correo (SMTP) en Keycloak.
-* No hay rate limiting propio sobre los endpoints de IA (Fase 11).
 * De los DOCX no se leen encabezados, pies de página ni notas al pie.
 * Los documentos que quedaron en `READY` antes de la Fase 7 no tienen embeddings: hay que reprocesarlos con `POST /documents/:id/process`.
 
@@ -209,11 +215,11 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## 5. Próximo Paso Inmediato (Punto de Continuación para Agentes)
 
-* **Siguiente Fase a Implementar:** **`FASE 13 — Testing`** (definida en `plan.md`).
-* **Alcance de la Fase 13:** completar tests unitarios, de integración, E2E, de IA y de seguridad.
+* **Siguiente Fase a Implementar:** **`FASE 14 — Docker & Production Hardening`** (definida en `plan.md`).
+* **Alcance de la Fase 14:** imágenes y configuración de producción, y redes.
 * **Cómo retomar en otra máquina:**
   1. Clonar el repositorio y copiar `.env.example` a `.env`, con tu `GEMINI_API_KEY`.
   2. Backend: `cd backend && npm install && npm test`.
   3. AI service: seguir `ai-service/README.md` y ejecutar `pytest`.
   4. Tests E2E: `docker compose up -d --build keycloak-db keycloak mongodb redis ai-service` y luego `cd backend && npm run test:e2e`.
-  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 13"*.
+  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 14"*.

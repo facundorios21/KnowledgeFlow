@@ -187,7 +187,7 @@ Los archivos subidos se guardan en el volumen `knowledgeflow-backend-uploads` y 
 - [x] **FASE 10:** Agente Autónomo con Tool Calling.
 - [x] **FASE 11:** AI Security & Defensas contra Prompt Injection.
 - [x] **FASE 12:** Frontend en React: inicio, documentos, búsqueda, chat, administración y avisos en vivo.
-- [ ] **FASE 13:** Testing Integral (Jest, Pytest, AI evaluations).
+- [x] **FASE 13:** Testing Integral (Jest, Pytest, AI evaluations).
 - [ ] **FASE 14:** Docker Production Hardening.
 - [ ] **FASE 15:** CI/CD con GitHub Actions.
 - [ ] **FASE 16:** Observabilidad y métricas de costos de IA.
