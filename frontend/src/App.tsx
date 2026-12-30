@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
 
 import { getUserName, isAdmin, keycloak, startAuth } from './auth';
@@ -10,6 +10,9 @@ import { HomePage } from './pages/HomePage';
 import { SearchPage } from './pages/SearchPage';
 import { Welcome } from './pages/Welcome';
 import { useRealtime } from './realtime';
+
+// Long and rarely opened: it is only downloaded when needed
+const Manual = lazy(() => import('./manual/Manual'));
 
 type Session = 'loading' | 'in' | 'out' | 'error';
 
@@ -42,6 +45,7 @@ export function App() {
           <NavLink to="/buscar">Buscar</NavLink>
           <NavLink to="/chat">Chat</NavLink>
           {isAdmin() && <NavLink to="/admin">Administración</NavLink>}
+          <NavLink to="/manual">Manual</NavLink>
         </nav>
         <span className="who">{getUserName()}</span>
         <button
@@ -58,6 +62,14 @@ export function App() {
         <Route path="/documentos" element={<DocumentsPage />} />
         <Route path="/documentos/:id" element={<DocumentPage />} />
         <Route path="/chat/:id?" element={<ChatPage />} />
+        <Route
+          path="/manual/:chapter?"
+          element={
+            <Suspense fallback={<p className="splash">Cargando…</p>}>
+              <Manual />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>
