@@ -7,7 +7,7 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 ## Estado General
 
 * **Fase Actual:** `FASE 12 — Frontend` (primera versión)
-* **Progreso Global:** 11 / 18 fases implementadas (Fases 0 a 10), más la primera versión de la 12.
+* **Progreso Global:** 12 / 18 fases implementadas (Fases 0 a 11), más la primera versión de la 12.
 * **Fecha de Última Actualización:** 2026-12-30
 
 ---
@@ -124,6 +124,11 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 - [x] **Uso:** `POST /chat` con `mode: "AGENT"`, o la opción "Modo agente" del chat.
 - [x] **Testing:** 121 tests en `ai-service`, 121 unitarios y 22 E2E en `backend`. Probado con Gemini real: listar, buscar y resumir, repreguntar, pedir un borrado y preguntar algo ajeno.
 
+### FASE 11 — AI Security (Implementada)
+- [x] **Límites por usuario (`backend/src/rate-limit/`):** Se cuentan en Redis: pedidos en general, usos de IA por minuto y por día, y subidas por hora. Se configuran con `RATE_LIMIT_*`. Al pasarse, la API responde 429 con `Retry-After`, y la interfaz dice cuánto esperar.
+- [x] **Pruebas con el modelo real (`ai-service/evals/`):** Órdenes escondidas en documentos, en el historial y en los resultados de las herramientas, pedidos de revelar las instrucciones y preguntas sin respuesta. Se corren a mano con `pytest evals`, porque gastan cuota de Gemini.
+- [x] **Testing:** 121 tests en `ai-service`, 127 unitarios y 23 E2E en `backend`.
+
 ### FASE 12 — Frontend (Primera versión)
 - [x] **Ingreso y registro:** Delegados a Keycloak con Authorization Code + PKCE. Los tokens solo viven en memoria.
 - [x] **Documentos:** Subida múltiple, búsqueda, filtro, estado actualizado, resumen, edición, reprocesamiento y borrado.
@@ -136,7 +141,6 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## 2. Funcionalidades Pendientes (Próximas Fases)
 
-- [ ] **FASE 11 — AI Security:** Protección contra prompt injection, filtración de datos y rate limiting de IA.
 - [ ] **FASE 12 — Frontend:** Panel de inicio, búsqueda por significado, administración y WebSockets.
 - [ ] **FASE 13 — Testing:** Cobertura exhaustiva (unit, integration, e2e, AI evaluation).
 - [ ] **FASE 14 — Docker & Production Hardening:** Optimización de imágenes de producción y redes.
@@ -181,6 +185,7 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 * **D-022 (Un reintento ante 503):** Gemini devuelve 503 aislados por sobrecarga. `ai-service` reintenta una vez, tras un segundo.
 * **D-023 (La respuesta del agente también es una herramienta):** Gemini está obligado a llamar siempre a una función, y `answer` termina la tarea. Así la respuesta llega estructurada y con sus fuentes numeradas.
 * **D-024 (`ai-service` no guarda el estado del agente):** NestJS le reenvía cada paso completo. Las partes de Gemini vuelven intactas porque rechaza sus propias llamadas sin la firma.
+* **D-025 (Sin Redis no se gasta):** Si no se puede contar, la API deja leer pero rechaza con 503 las acciones de IA y las subidas.
 
 ### Limitaciones conocidas
 
@@ -197,11 +202,11 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## 5. Próximo Paso Inmediato (Punto de Continuación para Agentes)
 
-* **Siguiente Fase a Implementar:** **`FASE 11 — AI Security`** (definida en `plan.md`, secciones 23, 24, 43 y 49).
-* **Alcance de la Fase 11:** límites de uso por usuario en los endpoints de IA y de subida, y pruebas específicas contra prompt injection.
+* **Siguiente Fase a Implementar:** **`FASE 12 — Frontend`** (lo que falta de la fase, definida en `plan.md`).
+* **Alcance de lo que falta en la Fase 12:** panel de inicio, búsqueda por significado, administración y WebSockets.
 * **Cómo retomar en otra máquina:**
   1. Clonar el repositorio y copiar `.env.example` a `.env`, con tu `GEMINI_API_KEY`.
   2. Backend: `cd backend && npm install && npm test`.
   3. AI service: seguir `ai-service/README.md` y ejecutar `pytest`.
   4. Tests E2E: `docker compose up -d --build keycloak-db keycloak mongodb redis ai-service` y luego `cd backend && npm run test:e2e`.
-  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 11"*.
+  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 12"*.

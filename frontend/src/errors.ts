@@ -31,9 +31,17 @@ export function explain(reason: string): string | undefined {
   return REASONS.find(([pattern]) => pattern.test(reason))?.[1];
 }
 
+function formatWait(seconds: number): string {
+  if (seconds < 90) return `${seconds} segundos`;
+  const minutes = Math.ceil(seconds / 60);
+  return minutes < 90 ? `${minutes} minutos` : `${Math.ceil(minutes / 60)} horas`;
+}
+
 export function errorText(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Algo salió mal. Probá de nuevo.';
   if (error.status === 0) return 'No se pudo conectar con el servidor. Revisá que esté encendido.';
+  const wait = /rate limit reached.* (\d+) seconds/i.exec(error.message)?.[1];
+  if (wait) return `Llegaste al límite de uso. Probá de nuevo en ${formatWait(Number(wait))}.`;
   const known = explain(error.message);
   if (known) return known;
   if (error.status === 401) return 'Tu sesión venció. Volvé a ingresar.';

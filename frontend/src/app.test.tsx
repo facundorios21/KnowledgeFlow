@@ -107,6 +107,11 @@ describe('documents', () => {
 it('explains errors in Spanish, without showing the internal text', () => {
   expect(errorText(new ApiError(0, ''))).toContain('conectar');
   expect(errorText(new ApiError(502, 'The Gemini quota was exceeded'))).toContain('cuota');
+  const limited = (seconds: number) =>
+    errorText(new ApiError(429, `Rate limit reached. Try again in ${seconds} seconds`));
+  expect(limited(20)).toContain('en 20 segundos');
+  expect(limited(600)).toContain('en 10 minutos');
+  expect(limited(40_000)).toContain('en 12 horas');
   expect(errorText(new ApiError(500, 'Mongo exploded'))).toBe('Algo salió mal. Probá de nuevo.');
 });
 

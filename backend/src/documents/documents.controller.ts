@@ -43,6 +43,7 @@ import {
   PaginatedDocumentsResponseDto,
 } from './dto/document-response.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { RateLimit } from '../rate-limit/rate-limit.decorator';
 
 @ApiTags('Documents')
 @ApiBearerAuth('JWT')
@@ -51,6 +52,7 @@ export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}
 
   @Post()
+  @RateLimit('upload')
   @UseInterceptors(FileInterceptor('file'))
   @ApiOperation({
     summary: 'Upload a document (PDF, TXT, DOCX) with metadata',
@@ -117,6 +119,7 @@ export class DocumentsController {
   }
 
   @Post('search')
+  @RateLimit('ai')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Search fragments by meaning',
@@ -170,6 +173,7 @@ export class DocumentsController {
   }
 
   @Post(':id/process')
+  @RateLimit('upload')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Trigger asynchronous document reprocessing' })
   @ApiOkResponse({ type: DocumentResponseDto })
@@ -181,6 +185,7 @@ export class DocumentsController {
   }
 
   @Post(':id/summarize')
+  @RateLimit('ai')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Summarize a document',
@@ -195,6 +200,7 @@ export class DocumentsController {
   }
 
   @Post(':id/ask')
+  @RateLimit('ai')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Ask a question about this document',

@@ -41,6 +41,10 @@ export const environmentValidationSchema = Joi.object({
   CHUNK_SIZE: Joi.number().default(500),
   CHUNK_OVERLAP: Joi.number().default(50),
   TOP_K: Joi.number().integer().min(1).max(50).default(5),
+  RATE_LIMIT_API_PER_MINUTE: Joi.number().integer().min(1).default(300),
+  RATE_LIMIT_AI_PER_MINUTE: Joi.number().integer().min(1).default(10),
+  RATE_LIMIT_AI_PER_DAY: Joi.number().integer().min(1).default(200),
+  RATE_LIMIT_UPLOADS_PER_HOUR: Joi.number().integer().min(1).default(30),
   AGENT_MAX_STEPS: Joi.number().integer().min(1).max(10).default(4),
   CHAT_HISTORY_MESSAGES: Joi.number().integer().min(0).max(50).default(6),
 });
