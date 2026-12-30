@@ -6,8 +6,8 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## Estado General
 
-* **Fase Actual:** `FASE 13 — Testing`
-* **Progreso Global:** 14 / 18 fases implementadas (Fases 0 a 13).
+* **Fase Actual:** `FASE 14 — Docker`
+* **Progreso Global:** 15 / 18 fases implementadas (Fases 0 a 14).
 * **Fecha de Última Actualización:** 2026-12-30
 
 ---
@@ -150,11 +150,18 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 - [x] **CI:** Cada pull request corre lint, tipos y tests de las tres partes, y los E2E con los servicios de Docker.
 - [x] **Testing:** 121 tests en `ai-service`, 148 unitarios y 50 E2E en `backend`, 20 en `frontend`.
 
+### FASE 14 — Docker & Production Hardening (Implementada)
+- [x] **Producción (`docker-compose.prod.yml`):** Caddy como única entrada, con HTTPS. Redes separadas, bases sin puertos ni salida a internet, MongoDB con clave, Keycloak en modo producción sin usuarios de ejemplo y logs con rotación. La guía está en `infrastructure/production/`.
+- [x] **Copias de seguridad:** `backup.sh` y `restore.sh`. Se probaron borrando una instalación entera y recuperándola.
+- [x] **Backend:** En producción no arranca con la clave interna de desarrollo, limita CORS al dominio propio y no publica Swagger.
+- [x] **Desarrollo:** Los puertos solo se abren en la misma máquina: antes MongoDB, sin clave, quedaba visible en la red. Keycloak usa hasta 1 GB de memoria.
+- [x] **Correcciones de cuentas:** El primer ingreso de un usuario daba 401 en los pedidos simultáneos. Y quien se registraba con un email que otro había dejado de usar heredaba su cuenta: ahora solo se vincula si Keycloak verificó el email, y un cambio de email se copia a la aplicación.
+- [x] **Testing:** 156 unitarios y 50 E2E en `backend`, y recorrido en el navegador de una instalación de producción aparte.
+
 ---
 
 ## 2. Funcionalidades Pendientes (Próximas Fases)
 
-- [ ] **FASE 14 — Docker & Production Hardening:** Optimización de imágenes de producción y redes.
 - [ ] **FASE 15 — CI/CD:** GitHub Actions workflows para linting, typecheck, testing y docker builds.
 - [ ] **FASE 16 — Observability:** Logs estructurados, métricas de latencia y monitoreo de costos LLM.
 - [ ] **FASE 17 — Finalization:** Auditoría final, datos de prueba y release.
@@ -198,8 +205,12 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 * **D-024 (`ai-service` no guarda el estado del agente):** NestJS le reenvía cada paso completo. Las partes de Gemini vuelven intactas porque rechaza sus propias llamadas sin la firma.
 * **D-025 (Sin Redis no se gasta):** Si no se puede contar, la API deja leer pero rechaza con 503 las acciones de IA y las subidas.
 * **D-026 (Los avisos no llevan contenido):** El WebSocket acepta los mismos tokens que la API, se corta cuando vencen y solo dice qué documento cambió. Los datos se piden siempre a la API, que controla los permisos.
+* **D-027 (Caddy en vez de Nginx):** Consigue y renueva el certificado solo, y toda la configuración entra en un archivo corto.
+* **D-028 (Producción en un archivo aparte):** Si fuera un agregado a `docker-compose.yml`, compartiría nombres y volúmenes con desarrollo, y podría heredar los usuarios de ejemplo.
 
 ### Limitaciones conocidas
+
+* Keycloak 24 ya no recibe correcciones de seguridad: hay que actualizarlo antes de abrir la aplicación al público.
 
 * Los PDF escaneados no tienen texto y pasan a `FAILED`: no hay OCR.
 * Los avisos en vivo funcionan con una sola instancia del backend. Con varias hace falta el adaptador de Redis para Socket.IO.
@@ -215,11 +226,11 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 
 ## 5. Próximo Paso Inmediato (Punto de Continuación para Agentes)
 
-* **Siguiente Fase a Implementar:** **`FASE 14 — Docker & Production Hardening`** (definida en `plan.md`).
-* **Alcance de la Fase 14:** imágenes y configuración de producción, y redes.
+* **Siguiente Fase a Implementar:** **`FASE 15 — CI/CD`** (definida en `plan.md`).
+* **Alcance de la Fase 15:** el CI ya corre lint, tipos, tests y E2E. Falta construir y revisar las imágenes de Docker.
 * **Cómo retomar en otra máquina:**
   1. Clonar el repositorio y copiar `.env.example` a `.env`, con tu `GEMINI_API_KEY`.
   2. Backend: `cd backend && npm install && npm test`.
   3. AI service: seguir `ai-service/README.md` y ejecutar `pytest`.
   4. Tests E2E: `docker compose up -d --build keycloak-db keycloak mongodb redis ai-service` y luego `cd backend && npm run test:e2e`.
-  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 14"*.
+  5. Indicar al agente: *"Lee `plan.md` y `PROJECT_STATUS.md` y continuá con la FASE 15"*.

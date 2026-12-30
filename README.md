@@ -150,7 +150,11 @@ docker compose up --build
 
 Los archivos subidos se guardan en el volumen `knowledgeflow-backend-uploads` y sobreviven a recrear el contenedor o a un `docker compose down`. `docker compose down -v` borra todos los datos, incluidos esos archivos.
 
+Para instalarla en un servidor, con HTTPS y copias de seguridad: [`infrastructure/production`](infrastructure/production/README.md).
+
 ### Puertos Expuestos
+
+En desarrollo solo se pueden abrir desde la misma máquina.
 
 | Servicio | URL / Puerto | Descripción |
 | :--- | :--- | :--- |
@@ -188,7 +192,7 @@ Los archivos subidos se guardan en el volumen `knowledgeflow-backend-uploads` y 
 - [x] **FASE 11:** AI Security & Defensas contra Prompt Injection.
 - [x] **FASE 12:** Frontend en React: inicio, documentos, búsqueda, chat, administración y avisos en vivo.
 - [x] **FASE 13:** Testing Integral (Jest, Pytest, AI evaluations).
-- [ ] **FASE 14:** Docker Production Hardening.
+- [x] **FASE 14:** Docker Production Hardening.
 - [ ] **FASE 15:** CI/CD con GitHub Actions.
 - [ ] **FASE 16:** Observabilidad y métricas de costos de IA.
 - [ ] **FASE 17:** Auditoría final y cierre de release.

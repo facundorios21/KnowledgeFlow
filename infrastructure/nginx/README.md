@@ -1,3 +1,3 @@
-# KnowledgeFlow — Reverse Proxy (Nginx)
+# Reverse proxy
 
-Optional reverse proxy configuration for unified local domain routing and SSL termination if needed in production or staging environments.
+El proxy de producción es Caddy, porque consigue y renueva el certificado HTTPS solo. Ver [`../production`](../production/README.md).

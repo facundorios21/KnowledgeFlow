@@ -1,0 +1,27 @@
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+
+	@api path /api/* /socket.io/*
+	handle @api {
+		reverse_proxy backend:3000
+	}
+
+	# Only what the login needs. The administration console is not on the internet
+	@login path /auth/realms/KnowledgeFlow/* /auth/resources/*
+	handle @login {
+		reverse_proxy keycloak:8080
+	}
+	handle /auth* {
+		respond 404
+	}
+
+	handle {
+		header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"
+		reverse_proxy frontend:5173
+	}
+}

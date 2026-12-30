@@ -9,6 +9,7 @@ import { CustomLoggerService } from '../../common/logger/custom-logger.service';
 export interface KeycloakJwtPayload {
   sub: string;
   email?: string;
+  email_verified?: boolean;
   preferred_username?: string;
   name?: string;
   realm_access?: {
@@ -80,6 +81,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       const user = await this.usersService.findOrCreateFromKeycloak({
         keycloakUserId,
         email,
+        emailVerified: payload.email_verified === true,
         name,
         roles,
       });
