@@ -11,7 +11,7 @@ docker compose exec keycloak bash /opt/keycloak/data/import/apply-theme.sh
 
 Wait until Keycloak is healthy (`docker compose ps`) before the second one. In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` before it.
 
-The script signs in with `KEYCLOAK_ADMIN` and `KEYCLOAK_ADMIN_PASSWORD`. If that password was changed later, use the admin console instead, in the `KnowledgeFlow` realm:
+The script signs in with the first administrator's user and password (`KEYCLOAK_ADMIN` and `KEYCLOAK_ADMIN_PASSWORD` in `.env`). If that password was changed later, use the admin console instead, in the `KnowledgeFlow` realm:
 
 1. **Realm settings → Themes → Login theme:** `knowledgeflow`.
 2. **Realm settings → Localization:** turn on *Internationalization*, and leave *Español* as the only supported locale and the default one.

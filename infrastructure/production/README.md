@@ -60,7 +60,7 @@ La copia incluye MongoDB, las cuentas de Keycloak y los archivos subidos. Tiene 
 ## Pendiente antes de abrirla al público
 
 - **Correo:** sin un servidor SMTP en Keycloak no se puede verificar el email ni recuperar la clave. Por eso el realm oculta "Olvidé mi contraseña".
-- **Keycloak 24** ya no recibe correcciones de seguridad: hay que pasar a una versión con soporte.
+- **Keycloak al día:** solo la última versión recibe correcciones de seguridad. Antes de [actualizarlo](../keycloak/README.md#actualizar-keycloak) hay que hacer una copia.
 - **Una sola copia de cada servicio:** si la máquina se cae, la aplicación también.
 
 ## Probarla en una PC

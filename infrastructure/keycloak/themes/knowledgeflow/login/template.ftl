@@ -19,15 +19,21 @@
   <script src="${script}"></script>
     </#list>
   </#if>
+  <#-- Continue when the person signs in from another tab, and reload a form that is no longer valid -->
+  <script type="module">
+    <#outputformat "JavaScript">
+    import { startSessionPolling } from ${(url.resourcesPath + "/js/authChecker.js")?c};
+
+    startSessionPolling(${url.ssoLoginInOtherTabsUrl?c});
+    </#outputformat>
+  </script>
   <#if authenticationSession??>
   <script type="module">
-    import { checkCookiesAndSetTimer } from "${url.resourcesPath}/js/authChecker.js";
+    <#outputformat "JavaScript">
+    import { checkAuthSession } from ${(url.resourcesPath + "/js/authChecker.js")?c};
 
-    checkCookiesAndSetTimer(
-      "${authenticationSession.authSessionId}",
-      "${authenticationSession.tabId}",
-      "${url.ssoLoginInOtherTabsUrl?no_esc}"
-    );
+    checkAuthSession(${authenticationSession.authSessionIdHash?c});
+    </#outputformat>
   </script>
   </#if>
 </head>

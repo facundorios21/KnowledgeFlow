@@ -75,3 +75,6 @@ backend/uploads/
 
 # Backups of production
 backups/
+
+# Database copies: they hold personal data
+*.sql

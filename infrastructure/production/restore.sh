@@ -13,8 +13,9 @@ compose stop backend keycloak
 compose exec -T mongodb sh -c \
   'mongorestore --quiet --drop --archive --gzip -u root -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin' \
   < "$folder/mongodb.gz"
-compose exec -T keycloak-db psql -q -v ON_ERROR_STOP=1 --single-transaction -U keycloak keycloak \
-  < "$folder/keycloak.sql" > /dev/null
+# Emptied first: tables added by a newer Keycloak would stop it from upgrading an older copy
+{ echo 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'; cat "$folder/keycloak.sql"; } |
+  compose exec -T keycloak-db psql -q -v ON_ERROR_STOP=1 --single-transaction -U keycloak keycloak > /dev/null
 compose run --rm --no-deps -T backend tar -C uploads -xz < "$folder/uploads.tar.gz"
 compose up -d --wait
 echo "Datos restaurados desde $folder"

@@ -9,7 +9,7 @@ trap 'rm -f "$config"' EXIT
 name=knowledgeflow-backend-audience
 
 "$kcadm" config credentials --config "$config" --server http://localhost:8080 --realm master \
-  --user "$KEYCLOAK_ADMIN" --password "$KEYCLOAK_ADMIN_PASSWORD"
+  --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"
 client=$("$kcadm" get clients --config "$config" -r KnowledgeFlow \
   -q clientId=knowledgeflow-frontend --fields id --format csv --noquotes)
 mappers=$("$kcadm" get "clients/$client/protocol-mappers/models" --config "$config" \
