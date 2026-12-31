@@ -57,7 +57,7 @@ Ninguna defensa contra instrucciones escondidas es perfecta. Por eso lo importan
 
 ## Lo que falta
 
-- **Actualizar Keycloak 24**, que ya no recibe correcciones de seguridad, antes de abrir la aplicación al público.
+- Mantener Keycloak al día: solo la última versión recibe correcciones de seguridad. [Cómo actualizarlo](../infrastructure/keycloak/README.md#actualizar-keycloak).
 - Configurar el correo, para verificar direcciones y recuperar contraseñas.
 - Pasar a Mongoose 9 antes de usar una dirección `mongodb+srv://`. `npm audit` informa dos avisos críticos en la versión actual, que no se aplican a esta configuración.
 - Los archivos no pasan por un antivirus. La aplicación no los ejecuta ni permite descargarlos.

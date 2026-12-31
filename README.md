@@ -85,7 +85,7 @@ flowchart LR
 | `frontend/` | React 19, TypeScript, Vite, TanStack Query, keycloak-js, Socket.IO |
 | `backend/` | NestJS 11, TypeScript, Mongoose, BullMQ, Passport JWT, Socket.IO |
 | `ai-service/` | Python 3.11 o superior, FastAPI, Pydantic, pypdf, python-docx |
-| Infraestructura | Keycloak 24, MongoDB 7, Redis 7, PostgreSQL 16, Docker Compose, Caddy en producción |
+| Infraestructura | Keycloak 26, MongoDB 7, Redis 7, PostgreSQL 16, Docker Compose, Caddy en producción |
 | Calidad | Jest, Vitest, Pytest, ESLint, Ruff, mypy, GitHub Actions |
 
 ```text
@@ -192,12 +192,11 @@ La lista completa está en [`PROJECT_STATUS.md`](PROJECT_STATUS.md#4-decisiones-
 - No lee PDF escaneados: no hay reconocimiento de texto en imágenes.
 - Los avisos en vivo y el procesamiento están pensados para una sola instancia del backend.
 - La recuperación de contraseña necesita un servidor de correo, que no está configurado.
-- Keycloak 24 ya no recibe correcciones de seguridad. **Hay que actualizarlo antes de abrir la aplicación al público.**
 - La instalación de producción se probó completa en una máquina local y en GitHub Actions, no en un servidor con dominio real.
 
 ## Próximos pasos posibles
 
-1. Actualizar Keycloak y Mongoose a sus versiones mayores vigentes.
+1. Actualizar Mongoose a su versión mayor vigente.
 2. Configurar el correo para recuperar contraseñas y verificar direcciones.
 3. Un índice vectorial (MongoDB Vector Search u otro) cuando haya muchos documentos.
 4. Reconocimiento de texto en documentos escaneados.

@@ -127,7 +127,7 @@ describe('Keycloak audience configuration', () => {
   it('should match the audience the repository realm adds to frontend access tokens', () => {
     const realm = JSON.parse(
       readFileSync(
-        join(__dirname, '../../../../infrastructure/keycloak/knowledgeflow-realm.json'),
+        join(__dirname, '../../../../infrastructure/keycloak/KnowledgeFlow-realm.json'),
         'utf8',
       ),
     );

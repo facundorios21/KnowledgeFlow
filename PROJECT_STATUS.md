@@ -41,7 +41,7 @@ Este documento registra de forma continua el avance del proyecto, su estado téc
 - [x] **Dockerización:** `Dockerfile` multi-stage (builder y producción con usuario no privilegiado `node` y health check) y `.dockerignore`.
 
 ### FASE 2 — Identity & Authentication (Completada)
-- [x] **Keycloak Realm `KnowledgeFlow`:** Definición declarativa en `infrastructure/keycloak/knowledgeflow-realm.json`.
+- [x] **Keycloak Realm `KnowledgeFlow`:** Definición declarativa en `infrastructure/keycloak/KnowledgeFlow-realm.json`.
 - [x] **Cliente OIDC SPA con PKCE:** Cliente `knowledgeflow-frontend` configurado como público con desafío `S256` y redirecciones permitidas.
 - [x] **Cliente Backend Bearer:** Cliente `knowledgeflow-backend` para el servidor de recursos NestJS.
 - [x] **Roles RBAC en IdP:** Roles `ADMIN` y `USER` definidos en el Realm.
@@ -225,11 +225,11 @@ El plan está completo. Lo que se puede hacer después está en "Próximos pasos
 * **D-027 (Caddy en vez de Nginx):** Consigue y renueva el certificado solo, y toda la configuración entra en un archivo corto.
 * **D-028 (Producción en un archivo aparte):** Si fuera un agregado a `docker-compose.yml`, compartiría nombres y volúmenes con desarrollo, y podría heredar los usuarios de ejemplo.
 * **D-029 (Métricas en MongoDB):** Alcanza para una sola instalación sin sumar Prometheus ni Grafana. Se acumulan en memoria y se guardan cada 10 segundos: un corte brusco pierde como mucho ese tramo.
+* **D-030 (Keycloak 26.8.4, con la versión completa fija):** La 24 ya no recibía correcciones. Se fija el número completo para que una actualización, que cambia la base y no tiene vuelta atrás, nunca ocurra sola.
 
 ### Limitaciones conocidas
 
-* Keycloak 24 ya no recibe correcciones de seguridad: hay que actualizarlo antes de abrir la aplicación al público.
-
+* Solo la última versión de Keycloak recibe correcciones de seguridad: hay que actualizarlo seguido.
 * Los PDF escaneados no tienen texto y pasan a `FAILED`: no hay OCR.
 * Los avisos en vivo funcionan con una sola instancia del backend. Con varias hace falta el adaptador de Redis para Socket.IO.
 * `npm audit` del backend todavía informa dos avisos críticos en `mongoose` y su driver `mongodb`. No aplican a esta configuración (`mongodb://`, sin `timeoutMS` ni OIDC), pero **hay que pasar a Mongoose 9 antes de usar una dirección `mongodb+srv://`**, como las de Atlas. Los otros tres avisos son de herramientas de desarrollo.
@@ -244,7 +244,7 @@ El plan está completo. Lo que se puede hacer después está en "Próximos pasos
 
 ## 5. Cómo continuar
 
-* **Antes de abrir la aplicación al público:** actualizar Keycloak, configurar el correo y probar la instalación en un servidor con dominio propio.
+* **Antes de abrir la aplicación al público:** configurar el correo y probar la instalación en un servidor con dominio propio.
 * **Cómo retomar en otra máquina:**
   1. Clonar el repositorio y copiar `.env.example` a `.env`, con tu `GEMINI_API_KEY`.
   2. Backend: `cd backend && npm install && npm test`.

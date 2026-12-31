@@ -7,7 +7,7 @@ config=$(mktemp)
 trap 'rm -f "$config"' EXIT
 
 "$kcadm" config credentials --config "$config" --server http://localhost:8080 --realm master \
-  --user "$KEYCLOAK_ADMIN" --password "$KEYCLOAK_ADMIN_PASSWORD"
+  --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"
 "$kcadm" update realms/KnowledgeFlow --config "$config" \
   -s loginTheme=knowledgeflow \
   -s internationalizationEnabled=true \
